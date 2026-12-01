@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Partial Quotients Helper</title>
+<style>
+  /* ===== Shared look from the Multiplication and Long Division guides ===== */
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 960px; margin: 0 auto; padding: 16px; background: #f8f9fa; color: #222; }
+  h1 { font-size: 1.4rem; text-align: center; margin-bottom: 0.5rem; }
+  .subtitle { text-align: center; color: #555; margin-bottom: 1.5rem; font-size: 0.95rem; }
+  .hidden { display: none !important; }
+  input.num { font-size: 1.3rem; padding: 8px 12px; width: 140px; border: 2px solid #ccc; border-radius: 8px; text-align: right; font-family: inherit; box-sizing: border-box; }
+  input.num.small { width: 96px; }
+  input.num:focus { outline: none; border-color: #0066cc; }
+  input.num.bad { border-color: #dc3545; }
+  button { font-size: 1.05rem; padding: 10px 20px; border: none; border-radius: 8px; background: #0066cc; color: white; cursor: pointer; min-height: 44px; font-family: inherit; }
+  button:disabled { background: #aaa; cursor: not-allowed; }
+  button.secondary { background: #555; }
+  button.secondary:disabled { background: #ccc; color: #f4f4f4; }
+  button.big { font-size: 1.3rem; padding: 14px 36px; }
+  button.link { background: none; color: #0066cc; padding: 8px 12px; }
+  button.pick { background: white; color: #0066cc; border: 2px solid #0066cc; font-size: 1.1rem; padding: 12px 18px; }
+  button.pick:hover { background: #f2f8ff; }
+  button.pick.go { background: #28a745; border-color: #28a745; color: white; }
+  .step-box { background: #fff3cd; border: 2px solid #ffc107; border-radius: 10px; padding: 16px; margin: 12px 0; font-size: 1.15rem; line-height: 1.5; }
+  .step-box strong { color: #856404; }
+  .write-instruction { margin: 12px 0; padding: 10px 12px; background: #e7f3ff; border-left: 4px solid #0066cc; border-radius: 4px; font-size: 1.05rem; line-height: 1.5; }
+  .write-instruction .lbl { display: block; font-size: 0.8rem; font-weight: bold; color: #0066cc; text-transform: uppercase; letter-spacing: .04em; }
+  .feedback { margin-top: 10px; font-weight: bold; min-height: 1.4em; line-height: 1.45; }
+  .feedback.wrong { color: #dc3545; }
+  .feedback.coach { margin-top: 12px; background: #fff; border: 2px solid #f0ad4e; border-radius: 10px; padding: 12px 14px; font-size: 1.1rem; font-weight: normal; color: #333; }
+  .feedback.coach.good { border-color: #28a745; }
+  .feedback.coach.wrong { border-color: #dc3545; color: #a12a36; }
+  .controls { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .final-answer { background: #d4edda; border: 2px solid #28a745; border-radius: 10px; padding: 16px; text-align: center; font-size: 1.15rem; margin-top: 12px; line-height: 1.5; }
+  .final-answer .big-ans { font-size: 1.8rem; font-weight: bold; margin: 6px 0; }
+  .hint { color: #856404; font-size: 1rem; margin-top: 8px; line-height: 1.45; }
+  .hint b { color: #5c4300; }
+  .hintbtn { background: none; color: #856404; border: 2px dashed #e0b400; font-size: 1rem; padding: 6px 14px; min-height: 40px; margin-top: 8px; }
+
+  /* ===== Start screen ===== */
+  .own { background: white; border: 2px solid #ddd; border-radius: 10px; padding: 16px; margin: 0 auto 16px; max-width: 560px; text-align: center; }
+  .own-title { font-weight: bold; font-size: 1.15rem; margin-bottom: 10px; }
+  .own-row { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; font-size: 1.15rem; }
+  .own-note { color: #666; font-size: 0.9rem; margin-top: 10px; }
+  .how { max-width: 560px; margin: 0 auto; color: #555; font-size: 0.95rem; line-height: 1.5; text-align: center; }
+
+  /* ===== Main screen ===== */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .topbar button { padding: 8px 14px; font-size: 0.95rem; }
+  .topbar .spacer { width: 120px; }
+  .ptitle { font-size: 1.3rem; font-weight: bold; text-align: center; }
+  .ptitle .tag { display: block; font-size: 0.8rem; font-weight: normal; color: #666; }
+  .loop { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; margin: 10px 0; font-size: 0.9rem; }
+  .loop span { padding: 3px 10px; border-radius: 999px; background: #e9ecef; color: #555; }
+  .loop span.on { background: #0066cc; color: white; font-weight: bold; }
+  .loop span.past { background: #d4edda; color: #1e7e34; }
+  .loop i { color: #aaa; font-style: normal; align-self: center; }
+  .work { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .col-mirror { grid-column: 1; grid-row: 1; position: sticky; top: 8px; }
+  .col-panel { grid-column: 2; grid-row: 1; min-width: 0; }
+  .remain { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 1.05rem; color: #555; }
+  .remain b { font-family: 'Courier New', monospace; font-size: 1.7rem; color: #222; }
+  .ask { font-size: 1.3rem; margin: 4px 0 10px; }
+  .ask b { color: #0066cc; font-size: 1.45rem; }
+  .sub { font-size: 0.95rem; color: #6b5a1a; margin: 6px 0 0; }
+  .in-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .in-row label { font-size: 1.05rem; color: #555; }
+  .in-row input.num { width: 130px; font-size: 1.5rem; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .btn-row button { flex: 1 1 200px; }
+  .tries { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .try { display: inline-flex; align-items: center; gap: 6px; background: #fdecee; border: 2px solid #dc3545; color: #dc3545; border-radius: 8px; padding: 2px 10px; font-weight: bold; font-size: 1.1rem; }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
+  .sumline { font-family: 'Courier New', monospace; font-weight: bold; }
+
+  /* Friendly facts */
+  .facts { background: white; border: 2px solid #ddd; border-radius: 10px; padding: 8px 14px; margin-top: 12px; }
+  .facts summary { cursor: pointer; font-weight: bold; padding: 8px 0; min-height: 28px; }
+  .facts .tip { color: #555; font-size: 0.95rem; margin: 4px 0 10px; line-height: 1.45; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { background: white; color: #0066cc; border: 2px solid #0066cc; padding: 6px 14px; min-height: 44px; font-size: 1.05rem; }
+  .chip.added, .chip.added:disabled { background: #e6f6ea; border-color: #28a745; color: #1e7e34; cursor: default; }
+  .frow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 1.15rem; }
+  .frow .eq { font-family: 'Courier New', monospace; font-weight: bold; min-width: 130px; }
+  .frow input { width: 100px; font-size: 1.3rem; padding: 6px 10px; border: 2px solid #ccc; border-radius: 8px; text-align: right; font-family: inherit; box-sizing: border-box; }
+  .frow input:focus { outline: none; border-color: #0066cc; }
+  .frow input.ok { border-color: #28a745; background: #e6f6ea; }
+  .frow .fmsg { flex-basis: 100%; font-size: 0.95rem; color: #a12a36; }
+  .frow .fmsg.ok { color: #1e7e34; font-weight: bold; }
+
+  /* ===== The paper mirror: same layout as Thomas's template ===== */
+  .tabs { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .tabs .lab { font-size: 0.85rem; color: #666; margin-right: auto; }
+  .tabs button { padding: 4px 12px; min-height: 32px; font-size: 0.85rem; background: white; color: #0066cc; border: 2px solid #0066cc; }
+  .tabs button.on { background: #0066cc; color: white; }
+  .sheet { --off: 22%; background: white; border: 2px solid #ddd; border-radius: 6px; padding: 8px 8px 10px; font-family: 'Courier New', monospace; font-weight: bold; font-size: 1.15rem; }
+  .sheet-title { font-family: system-ui, sans-serif; text-align: center; font-size: 0.95rem; color: #222; margin: 2px 0 6px; }
+  .srow { display: flex; height: 30px; box-sizing: border-box; }
+  .sl { flex: 1; min-width: 0; position: relative; border-top: 1px solid #aaa; }
+  .srow.last .sl { border-bottom: 1px solid #aaa; }
+  .sl::before { content: attr(data-n); position: absolute; left: 3px; top: 8px; font-family: system-ui, sans-serif; font-weight: normal; font-size: 0.65rem; color: #b5bcc3; }
+  .sr { width: 24%; min-width: 74px; box-sizing: border-box; border-left: 2px solid #111; display: flex; align-items: center; justify-content: center; }
+  .nc { position: absolute; left: var(--off); top: 0; bottom: 0; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; }
+  .sheet .nc { width: var(--w); }
+  .sbox { width: 82%; height: 26px; box-sizing: border-box; border: 2px solid #111; display: flex; align-items: center; justify-content: center; position: relative; }
+  .sbox::before { content: attr(data-n); position: absolute; left: 2px; top: 0; font-family: system-ui, sans-serif; font-weight: normal; font-size: 0.6rem; color: #c3c8cd; line-height: 1; }
+  .sbox.has::before { content: ""; }
+  .srow.target .sl { background: #f3f9ff; }
+  .sbox.target { border-color: #0066cc; background: #e7f3ff; animation: tpulse 1.1s ease-in-out infinite; }
+  .slot { display: inline-block; min-width: 2.2ch; text-align: center; border: 2px dashed #0066cc; border-radius: 6px; color: #0066cc; background: #e7f3ff; animation: tpulse 1.1s ease-in-out infinite; padding: 0 4px; line-height: 1.3; }
+  .fresh { color: #0066cc; animation: appear .45s ease-out; }
+  .sheet .t-target { background: #fff3cd; box-shadow: 0 0 0 2px #ffc107; border-radius: 4px; padding: 0 3px; }
+  @keyframes tpulse { 0%,100% { box-shadow: 0 0 0 0 rgba(0,102,204,.0); } 50% { box-shadow: 0 0 0 4px rgba(0,102,204,.25); } }
+  @keyframes appear { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .fresh, .slot, .sbox.target, .shake { animation: none; } }
+  .brk { position: relative; height: 64px; }
+  .brk .divisor { position: absolute; left: 0; width: calc(var(--off) - 4px); top: 24px; text-align: right; }
+  .brk .curve { position: absolute; left: calc(var(--off) + 2px); top: 14px; width: 14px; height: 48px; border-right: 3px solid #111; border-radius: 0 70% 70% 0 / 0 50% 50% 0; box-sizing: border-box; }
+  .brk .bar { position: absolute; left: calc(var(--off) + 2px); right: 8px; top: 14px; height: 3px; background: #111; border-radius: 2px; }
+  .brk .nc { top: 22px; bottom: auto; height: 32px; }
+  .srow.head { height: 64px; }
+  .srow.head .sl { border-top: none; }
+  .sr.head { align-items: flex-start; justify-content: center; padding-top: 18px; }
+  .ans { width: 90%; min-height: 34px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 1.05rem; border-radius: 6px; }
+  .ans.slot { font-family: system-ui, sans-serif; font-weight: normal; font-size: 0.78rem; }
+  .ans.shown { color: #1e7e34; border: 2px solid #28a745; background: #e6f6ea; }
+  .foot { font-family: system-ui, sans-serif; font-weight: normal; font-size: 0.7rem; text-align: center; color: #777; margin-top: 6px; }
+
+  @media (max-width: 760px) {
+    .work { display: block; }
+    .col-mirror { position: static; margin-top: 16px; }
+    .topbar .spacer { display: none; }
+  }
+  @media (max-width: 480px) {
+    body { padding: 10px; }
+    .step-box { padding: 12px; }
+    .sheet { font-size: 1.05rem; padding: 6px 4px 8px; }
+    .in-row input.num { width: 110px; }
+    .btn-row button { flex-basis: 100%; }
+    .ask { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= START SCREEN ================= -->
+<section id="startScreen">
+  <h1>Partial Quotients Helper</h1>
+  <p class="subtitle">✏️ Get your Partial Quotients paper ready (the one with the bracket and the boxes).</p>
+
+  <div class="own">
+    <div class="own-title">Type your problem</div>
+    <div class="own-row">
+      <span>Divide</span>
+      <input class="num" id="dividendIn" inputmode="numeric" autocomplete="off" aria-label="Number to divide" onkeydown="if(event.key==='Enter') startOwn()">
+      <span>by</span>
+      <input class="num small" id="divisorIn" inputmode="numeric" autocomplete="off" aria-label="Divide by" onkeydown="if(event.key==='Enter') startOwn()">
+      <button onclick="startOwn()">Go ▶</button>
+    </div>
+    <div id="ownMsg" class="feedback wrong" aria-live="polite"></div>
+    <div class="own-note">Up to a 4-digit number ÷ a 1-digit or 2-digit number.<br><button class="link" onclick="fillExample()">Try an example: 864 ÷ 7</button></div>
+  </div>
+  <p class="how">I'll tell you exactly what to write and where. Try to take away as many groups as you can on every step!</p>
+</section>
+
+<!-- ================= MAIN SCREEN ================= -->
+<section id="mainScreen" class="hidden">
+  <div class="topbar">
+    <button class="secondary" onclick="showStart()">↺ New problem</button>
+    <div class="ptitle" id="ptitle"></div>
+    <span class="spacer"></span>
+  </div>
+  <div class="loop" id="loop"></div>
+  <div class="work">
+    <div class="col-panel">
+      <div id="panel" aria-live="polite"></div>
+      <details class="facts" id="factsBox">
+        <summary>🧰 Friendly facts (optional)</summary>
+        <div id="factsBody"></div>
+      </details>
+      <div class="controls"><button id="backBtn" class="secondary" onclick="goBack()">← Back</button></div>
+    </div>
+    <div class="col-mirror">
+      <div class="tabs" id="tabs"></div>
+      <div id="sheet"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PURE LOGIC (tested by test.js; no DOM in here) ============ -->
+<script id="logic">
+"use strict";
+/* ===================== basics ===================== */
+const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const POW = [1, 10, 100, 1000, 10000, 100000];
+const PLACES = ["ones", "tens", "hundreds", "thousands", "ten-thousands"];
+const MAX_DIVIDEND = 9999, MAX_DIVISOR = 99;
+const PAGE0 = 7, PAGEN = 9;            // boxes on the front / on each continued page
+const FACT_KS = [1, 2, 5, 10, 20, 50, 100, 1000];
+const B = x => "<b>" + x + "</b>";
+const zerosWord = z => z + (z === 1 ? " zero" : " zeros");
+
+/* ===================== typed input ===================== */
+function parseWhole(raw) {
+  const s = String(raw == null ? "" : raw).replace(/[,\s]/g, "");
+  if (!s) return { ok: false, kind: "empty", msg: "Type a number first." };
+  if (/^-/.test(s)) return { ok: false, kind: "neg", msg: "Use a whole number that is 0 or more. No negatives." };
+  if (/[.\/]/.test(s)) return { ok: false, kind: "decimal", msg: "Use a whole number, with no decimal point or fraction." };
+  if (!/^\d+$/.test(s)) return { ok: false, kind: "nan", msg: "Use digits only (0 to 9)." };
+  if (s.length > 7) return { ok: false, kind: "long", msg: "That number is too long. Check it and try again." };
+  return { ok: true, value: parseInt(s, 10) };
+}
+
+function validateProblem(dividendRaw, divisorRaw) {
+  const a = String(dividendRaw == null ? "" : dividendRaw).trim(), b = String(divisorRaw == null ? "" : divisorRaw).trim();
+  if (!a && !b) return { ok: false, field: "dividend", msg: "Type the number you are dividing and the number you are dividing by." };
+  if (!a) return { ok: false, field: "dividend", msg: "Type the number you are dividing (like 864)." };
+  if (!b) return { ok: false, field: "divisor", msg: "Type the number you are dividing by (like 7)." };
+  const D = parseWhole(a), d = parseWhole(b);
+  if (!D.ok) return { ok: false, field: "dividend", msg: "The number you are dividing: " + lc(D.msg) };
+  if (!d.ok) return { ok: false, field: "divisor", msg: "The number you are dividing by: " + lc(d.msg) };
+  if (D.value === 0) return { ok: false, field: "dividend", msg: "Try a number bigger than 0 to divide. (0 ÷ anything is just 0!)" };
+  if (D.value > MAX_DIVIDEND) return { ok: false, field: "dividend", msg: "This helper works with dividends up to 4 digits (9,999 or less). Try a smaller number." };
+  if (d.value === 0) return { ok: false, field: "divisor", msg: "You can't divide by 0. Try a divisor from 1 to 99." };
+  if (d.value > MAX_DIVISOR) return { ok: false, field: "divisor", msg: "This helper works with 1-digit or 2-digit divisors (1 to 99)." };
+  return { ok: true, D: D.value, d: d.value };
+}
+const lc = s => s.charAt(0).toLowerCase() + s.slice(1);
+
+/* ===================== where things go on the paper ===================== */
+// Step s (0-based) lives on a page: the front holds 7 steps, each continued page holds 9.
+function loc(s) {
+  let page, i;
+  if (s < PAGE0) { page = 0; i = s; } else { page = 1 + Math.floor((s - PAGE0) / PAGEN); i = (s - PAGE0) % PAGEN; }
+  return { page, i, chunkRow: 2 * i, diffRow: 2 * i + 1, line1: 2 * i + 1, line2: 2 * i + 2, box: i + 1 };
+}
+const pageCap = p => p === 0 ? PAGE0 : PAGEN;
+const pageWord = p => p === 0 ? "" : p === 1 ? " on the back" : " on your extra page";
+const lineName = (L, n) => "line " + n + pageWord(L.page);
+const boxName = L => "box " + L.box + pageWord(L.page);
+
+/* ===================== biggest-chunk idea ===================== */
+// The "biggest friendly chunk": the biggest place value of the divisor that fits in what is left,
+// times as many of them as fit (leading digit x power of 10).  Anything at least this big counts as a biggest chunk.
+function best(R, d) {
+  let m = 0; while (d * POW[m + 1] <= R) m++;
+  const unit = POW[m], lead = Math.floor(R / (d * unit));
+  return { m, unit, lead, qstar: lead * unit, max: Math.floor(R / d) };
+}
+function classifyChunk(R, d, q) {
+  if (q < 1) return { kind: "zero" };
+  if (q * d > R) return { kind: "toobig" };
+  if (R < d) return { kind: "toobig" };
+  const b = best(R, d);
+  if (q >= b.qstar) return { kind: "biggest", best: b, isMax: q === b.max, beyond: q > b.qstar };
+  return { kind: "small", best: b };
+}
+function topPlacesPhrase(R, d) {
+  const n = String(R).length;
+  if (n === 1) return "Can you take away just a few " + d + "s?";
+  return "Can you take away " + B(PLACES[n - 1]) + " of " + d + "s? " + B(cap(PLACES[n - 2])) + " of " + d + "s?";
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ===================== messages ===================== */
+function tooBigMsg(R, d, q) {
+  const e = String(q).length - 1;
+  let point = "";
+  if (R >= d) {
+    const bb = best(R, d);
+    if (e > bb.m) point = " You tried " + B(PLACES[e]) + " of " + d + "s. Try the next place down: " + B(PLACES[e - 1]) + " of " + d + "s (" + d + " × " + fmt(POW[e - 1]) + " = " + fmt(d * POW[e - 1]) + ").";
+    else if (e >= 1) point = " You're in the right place (" + B(PLACES[e]) + ") but that's too many. Try fewer. " + d + " × " + fmt(bb.unit) + " = " + fmt(d * bb.unit) + " fits.";
+    else point = " Count by " + d + "s to see how many fit.";
+  }
+  return d + " × " + fmt(q) + " = " + fmt(d * q) + ". That's more than " + fmt(R) + ", so we can't take that away. Try a smaller chunk." + point;
+}
+function smallMsg(R, d, q, b) {
+  return "That works! ✅ Could you take away even more? " + B(d + " × " + fmt(b.qstar) + " = " + fmt(d * b.qstar)) + " still fits in " + fmt(R) + ".";
+}
+function biggestMsg(R, d, q, c) {
+  let t = "Biggest chunk! 🔥 ";
+  if (c.isMax) t += "You took away the most that could ever fit, so this is your last step!";
+  else if (c.beyond) t += "That's even more than the place-value chunk of " + fmt(c.best.qstar) + ". Nice thinking!";
+  else t += d + " × " + fmt(q) + " = " + fmt(d * q) + " is the biggest place-value chunk that fits in " + fmt(R) + ".";
+  return t;
+}
+
+/* ===================== check a typed answer ===================== */
+const stripZeros = n => String(n).replace(/0+$/, "");
+function productCheck(d, q, v) {
+  const p = d * q;
+  if (v === p) return { ok: true };
+  if (stripZeros(v) === stripZeros(p) && v !== 0) return { ok: false, kind: "zeros", msg: "You have the right digits! Check how many zeros you need." };
+  if (v === d + q) return { ok: false, kind: "added", msg: "That's what you get from adding. Here we are multiplying: " + d + " groups of " + q + "... try again." };
+  return { ok: false, kind: "generic", msg: "Not quite. Try again." };
+}
+function diffCheck(R, p, v) {
+  const r = R - p;
+  if (v === r) return { ok: true };
+  if (v === R + p) return { ok: false, kind: "added", msg: "That's bigger than " + fmt(R) + ". Subtracting makes a number smaller. Try again." };
+  if (v > R) return { ok: false, kind: "bigger", msg: "That's bigger than " + fmt(R) + ". Subtracting makes a number smaller. Try again." };
+  return { ok: false, kind: "generic", msg: "Not quite. Try again." };
+}
+
+/* ===================== hints (one fact + a pointer, in levels) ===================== */
+function sig(x) { const s = String(x); return /^[1-9]0*$/.test(s) ? { a: +s[0], z: s.length - 1 } : null; }
+function parts(x) {
+  const s = String(x), out = [];
+  for (let i = 0; i < s.length; i++) if (s[i] !== "0") out.push(+s[i] * POW[s.length - 1 - i]);
+  return out;
+}
+function multHints(d, q) {
+  const p = d * q, sq = sig(q), sd = sig(d);
+  if (q === 1) return { auto: "One group of " + d + " is just " + B(d) + ".", levels: ["Any number × 1 stays the same."] };
+  if (sq && sq.z >= 1) {
+    return { auto: "Strategy: multiply the digit that isn't a zero first, then tack on the zeros. Start with " + B(d + " × " + sq.a) + ", then add " + zerosWord(sq.z) + ".",
+      levels: [d + " × " + sq.a + " = " + (d * sq.a) + ". Now add " + zerosWord(sq.z) + " to the end.", (d * sq.a) + " with " + zerosWord(sq.z) + " added is " + B(fmt(p)) + "."] };
+  }
+  if (sd && sd.z >= 1 && q < 10) {
+    return { auto: "Strategy: multiply the digit that isn't a zero first, then tack on the zeros. Start with " + B(sd.a + " × " + q) + ", then add " + zerosWord(sd.z) + ".",
+      levels: [sd.a + " × " + q + " = " + (sd.a * q) + ". Now add " + zerosWord(sd.z) + " to the end.", (sd.a * q) + " with " + zerosWord(sd.z) + " added is " + B(fmt(p)) + "."] };
+  }
+  if (q >= 10) {
+    const ps = parts(q), prods = ps.map(x => d * x);
+    return { auto: "Strategy: break " + B(q) + " into " + B(ps.map(fmt).join(" + ")) + ". Multiply " + d + " by each part, then add the pieces.",
+      levels: [d + " × " + fmt(ps[0]) + " = " + fmt(prods[0]) + ". Now find " + ps.slice(1).map(x => d + " × " + fmt(x)).join(" and ") + ".",
+        ps.map((x, i) => d + " × " + fmt(x) + " = " + fmt(prods[i])).join(", and ") + ". Now add those pieces together.",
+        prods.map(fmt).join(" + ") + " = " + B(fmt(p)) + "."] };
+  }
+  if (d >= 10) {
+    const ps = parts(d), prods = ps.map(x => x * q);
+    return { auto: "Strategy: break " + B(d) + " into " + B(ps.join(" + ")) + ". Multiply each part by " + q + ", then add the pieces.",
+      levels: [ps[0] + " × " + q + " = " + prods[0] + ". Now find " + ps.slice(1).map(x => x + " × " + q).join(" and ") + ".",
+        prods.join(" + ") + " = " + B(fmt(p)) + "."] };
+  }
+  const list = []; for (let i = 1; i < q; i++) list.push(d * i);
+  return { auto: "Strategy: use a multiplication fact you know, or count by " + d + "s, " + q + " times.",
+    levels: ["Count by " + d + "s: " + list.join(", ") + ", … What comes next?", d + " × " + q + " = " + B(p) + "."] };
+}
+function subHints(R, p) {
+  const r = R - p, ps = parts(r);
+  let chain;
+  if (r === 0) chain = fmt(p) + " is already " + fmt(R) + ", so nothing is left: " + B("0") + ".";
+  else {
+    let cur = p; const bits = [];
+    for (const x of ps) { bits.push(fmt(cur) + " + " + fmt(x) + " = " + fmt(cur + x)); cur += x; }
+    chain = "Count up: " + bits.join(", ") + ". You added " + ps.map(fmt).join(" + ") + " = " + B(fmt(r)) + ".";
+  }
+  return { auto: "Strategy: check by adding. Your answer + " + B(fmt(p)) + " should equal " + B(fmt(R)) + ".",
+    levels: ["Think: what do you add to " + fmt(p) + " to get " + fmt(R) + "? Count up from " + fmt(p) + ".", chain] };
+}
+function sumHints(qs) {
+  const s = qs.slice().sort((a, b) => b - a), tot = s.reduce((x, y) => x + y, 0);
+  const chain = []; let cur = s[0];
+  for (let i = 1; i < s.length; i++) { chain.push(fmt(cur) + " + " + fmt(s[i]) + " = " + fmt(cur + s[i])); cur += s[i]; }
+  return { auto: "Strategy: add the biggest boxes first, then the next biggest, and so on.",
+    levels: [fmt(s[0]) + " + " + fmt(s[1]) + " = " + fmt(s[0] + s[1]) + ". Now keep adding the rest.", chain.join(", ") + ". Total: " + B(fmt(tot)) + "."] };
+}
+function placeHints(R, d) {
+  const b = best(R, d), u = b.unit;
+  const lv = ["Here's a friendly fact: " + B(d + " × " + fmt(u) + " = " + fmt(d * u)) + ". It fits in " + fmt(R) + ". Could you take away even more than " + fmt(u) + " groups?"];
+  if (d * POW[b.m + 1] <= 99999) lv.push(B(d + " × " + fmt(POW[b.m + 1]) + " = " + fmt(d * POW[b.m + 1])) + " is too big for " + fmt(R) + ", but " + B(d + " × " + fmt(u) + " = " + fmt(d * u)) + " fits. So start with " + fmt(u) + " groups, or more.");
+  return { auto: "Work from the biggest place down. " + topPlacesPhrase(R, d) + " Pick the biggest place that fits.", levels: lv };
+}
+function stopHints(R, d) {
+  return { auto: "Compare " + B(fmt(R)) + " with " + B(d) + ". If " + fmt(R) + " is as big as " + d + " or bigger, another group fits. If it's smaller, you're done.",
+    levels: ["Ask yourself: does even one group, " + d + " × 1 = " + d + ", fit inside " + fmt(R) + "?"] };
+}
+const TAG = { q: "place", p: "mult", d: "sub", stop: "stop", sum: "sum" };
+function hintSet(s) {
+  switch (s.phase) {
+    case "q": return Object.assign({ tag: "place" }, placeHints(s.R, s.d));
+    case "p": return Object.assign({ tag: "mult" }, multHints(s.d, s.cur.q));
+    case "d": return Object.assign({ tag: "sub" }, subHints(s.R, s.cur.p));
+    case "stop": return Object.assign({ tag: "stop" }, stopHints(s.R, s.d));
+    case "sum": return Object.assign({ tag: "sum" }, sumHints(s.steps.map(x => x.q)));
+  }
+  return null;
+}
+
+/* ===================== friendly facts ===================== */
+function factList(D, d) { return FACT_KS.filter(k => d * k <= D); }
+function factHint(d, k) {
+  switch (k) {
+    case 1: return "One group of " + d + " is just " + d + ".";
+    case 2: return "Double it: " + d + " + " + d + ".";
+    case 5: return "Half of the × 10 fact. Find " + d + " × 10 first, then cut it in half.";
+    case 10: return "× 10 slides every digit one place to the left. Think: " + d + " with one zero on the end.";
+    case 20: return "Double the × 10 fact. Find " + d + " × 10 first, then double it.";
+    case 50: return "Half of the × 100 fact. Find " + d + " × 100 first, then cut it in half.";
+    case 100: return "× 100 means two zeros on the end of " + d + ".";
+    case 1000: return "× 1,000 means three zeros on the end of " + d + ".";
+  }
+  return "";
+}
+function factCheck(d, k, raw) {
+  const v = parseWhole(raw);
+  if (!v.ok) return v;
+  return v.value === d * k ? { ok: true, value: v.value } : { ok: false, kind: "wrong", msg: "Not quite. " + factHint(d, k) };
+}
+
+/* ===================== the step machine ===================== */
+function newState(D, d) {
+  const s = { D, d, R: D, steps: [], cur: { q: null, p: null }, phase: "setup", note: "", quot: null, rem: null };
+  s.note = setupNote(s);
+  return s;
+}
+const clone = s => JSON.parse(JSON.stringify(s));
+function setupNote(s) {
+  return "✏️ Get your paper ready (the template with the bracket). Write " + B(s.d) + " outside the bracket, on the left. Write " + B(fmt(s.D)) + " inside the bracket, under the long top line. " +
+    "Line 1 means the first row of space under the bracket (the row with the first box next to it). Keep your digits lined up, with ones under ones.";
+}
+function afterAnswer(s) {
+  s.quot = s.steps.reduce((x, y) => x + y.q, 0); s.rem = s.R; s.phase = "done";
+  const ans = s.rem === 0 ? fmt(s.quot) : fmt(s.quot) + " R " + fmt(s.rem);
+  s.note = "✏️ Write your answer at the <b>top of the right column</b>, above the first box: " + B(ans) + ". (That's on the front of your paper, even if you used the back.)";
+  return s;
+}
+function answerText(s) { return s.rem === 0 ? fmt(s.quot) : fmt(s.quot) + " R " + fmt(s.rem); }
+
+function reduce(state, act) {
+  const s = clone(state);
+  const idx = s.steps.length, L = loc(idx);
+  switch (act.t) {
+    case "setupDone": {
+      if (s.phase !== "setup") return { ok: false, kind: "phase" };
+      s.note = ""; s.phase = s.R < s.d ? "stop" : "q";
+      return { ok: true, state: s, kind: "setup" };
+    }
+    case "q": {
+      if (s.phase !== "q") return { ok: false, kind: "phase" };
+      const v = parseWhole(act.val);
+      if (!v.ok) return { ok: false, kind: "parse", count: false, msg: v.msg };
+      const q = v.value, c = classifyChunk(s.R, s.d, q);
+      if (c.kind === "zero") return { ok: false, kind: "zero", count: true, msg: "Take away at least 1 group. Type a number that is 1 or more." };
+      if (c.kind === "toobig") return { ok: false, kind: "toobig", count: true, msg: tooBigMsg(s.R, s.d, q) };
+      s.cur.q = q;
+      if (c.kind === "biggest") {
+        s.phase = "p"; s.note = boxNote(s, L, q);
+        return { ok: true, state: s, kind: "biggest", celebrate: true, msg: biggestMsg(s.R, s.d, q, c) };
+      }
+      s.phase = "qcoach";
+      return { ok: true, state: s, kind: "small", msg: smallMsg(s.R, s.d, q, c.best), suggest: c.best.qstar };
+    }
+    case "keep": {
+      if (s.phase !== "qcoach") return { ok: false, kind: "phase" };
+      s.phase = "p"; s.note = boxNote(s, L, s.cur.q);
+      return { ok: true, state: s, kind: "keep" };
+    }
+    case "bigger": {
+      if (s.phase !== "qcoach") return { ok: false, kind: "phase" };
+      s.cur.q = null; s.phase = "q";
+      return { ok: true, state: s, kind: "bigger", msg: "Good thinking! Try a bigger number of groups." };
+    }
+    case "p": {
+      if (s.phase !== "p") return { ok: false, kind: "phase" };
+      const v = parseWhole(act.val);
+      if (!v.ok) return { ok: false, kind: "parse", count: false, msg: v.msg };
+      const c = productCheck(s.d, s.cur.q, v.value);
+      if (!c.ok) return { ok: false, kind: c.kind, count: true, msg: c.msg };
+      s.cur.p = v.value; s.phase = "d";
+      s.note = "✏️ On <b>" + lineName(L, L.line1) + "</b> (right next to " + boxName(L) + "), write <b>− " + fmt(v.value) + "</b>: a minus sign, then " + fmt(v.value) + ". Line up the ones place with the number above.";
+      return { ok: true, state: s, kind: "p" };
+    }
+    case "d": {
+      if (s.phase !== "d") return { ok: false, kind: "phase" };
+      const v = parseWhole(act.val);
+      if (!v.ok) return { ok: false, kind: "parse", count: false, msg: v.msg };
+      const c = diffCheck(s.R, s.cur.p, v.value);
+      if (!c.ok) return { ok: false, kind: c.kind, count: true, msg: c.msg };
+      s.steps.push({ q: s.cur.q, p: s.cur.p, r: v.value });
+      s.R = v.value; s.cur = { q: null, p: null }; s.phase = "stop";
+      s.note = "✏️ On <b>" + lineName(L, L.line2) + "</b> (the next line down), write <b>" + fmt(v.value) + "</b>. Line up the ones place with the numbers above.";
+      return { ok: true, state: s, kind: "d" };
+    }
+    case "stop": {
+      if (s.phase !== "stop") return { ok: false, kind: "phase" };
+      const more = s.R >= s.d;
+      if (act.done && more) return { ok: false, kind: "early", count: true, msg: "Hold on! " + fmt(s.R) + " is still bigger than " + s.d + ", so there is still room for up to " + fmt(Math.floor(s.R / s.d)) + " more " + (Math.floor(s.R / s.d) === 1 ? "group" : "groups") + " of " + s.d + ". Keep going!" };
+      if (!act.done && !more) return { ok: false, kind: "late", count: true, msg: s.R === 0 ? "You have 0 left, so there's nothing more to take away. Your remainder is 0, and you're done subtracting!" : fmt(s.R) + " is smaller than " + s.d + ", so not even one group of " + s.d + " fits in " + fmt(s.R) + ". " + fmt(s.R) + " is your remainder, and you're done subtracting!" };
+      if (act.done) {
+        if (s.steps.length <= 1) { afterAnswer(s); return { ok: true, state: s, kind: "finish" }; }
+        s.phase = "sum"; s.note = "";
+        return { ok: true, state: s, kind: "tosum" };
+      }
+      const next = loc(s.steps.length);
+      if (next.i === 0) {
+        s.phase = "flip";
+        s.note = next.page === 1 ? "📄 Turn your paper over and keep going on the back. Your next step uses line 1 and box 1 on the back."
+          : "📄 You have filled up this page! Grab another sheet of paper and write 'Partial Quotients (continued)' at the top. Your next step uses line 1 and box 1 on your extra page.";
+      } else { s.phase = "q"; }
+      return { ok: true, state: s, kind: "more" };
+    }
+    case "flipped": {
+      if (s.phase !== "flip") return { ok: false, kind: "phase" };
+      s.phase = "q"; s.note = "";
+      return { ok: true, state: s, kind: "flipped" };
+    }
+    case "sum": {
+      if (s.phase !== "sum") return { ok: false, kind: "phase" };
+      const v = parseWhole(act.val);
+      if (!v.ok) return { ok: false, kind: "parse", count: false, msg: v.msg };
+      const tot = s.steps.reduce((x, y) => x + y.q, 0);
+      if (v.value !== tot) return { ok: false, kind: "generic", count: true, msg: "Not quite. Try again." };
+      afterAnswer(s);
+      return { ok: true, state: s, kind: "finish" };
+    }
+  }
+  return { ok: false, kind: "unknown" };
+}
+function boxNote(s, L, q) {
+  return "✏️ In <b>" + boxName(L) + "</b> (the box right next to " + lineName(L, L.line1) + "), write <b>" + fmt(q) + "</b>.";
+}
+
+/* ===================== test helper: drive the machine like a student ===================== */
+// pick(R, d, stepIndex) -> number of groups to take away each step.
+function autoSolve(D, d, pick, opts) {
+  opts = opts || {};
+  let s = newState(D, d), guard = 0;
+  const log = [];
+  const go = a => { const r = reduce(s, a); if (!r.ok) throw new Error("rejected " + JSON.stringify(a) + " " + r.kind + " at " + JSON.stringify(s)); s = r.state; return r; };
+  go({ t: "setupDone" });
+  while (guard++ < 20000) {
+    if (s.phase === "stop") {
+      const r = go({ t: "stop", done: s.R < s.d });
+      log.push(r.kind);
+      if (s.phase === "flip") go({ t: "flipped" });
+      continue;
+    }
+    if (s.phase === "q") {
+      const q = pick(s.R, s.d, s.steps.length);
+      const r = go({ t: "q", val: String(q) });
+      log.push(r.kind);
+      if (s.phase === "qcoach") go({ t: "keep" });
+      go({ t: "p", val: String(q * s.d) });
+      go({ t: "d", val: String(s.R - s.cur.p) });
+      continue;
+    }
+    if (s.phase === "sum") { go({ t: "sum", val: String(s.steps.reduce((x, y) => x + y.q, 0)) }); continue; }
+    if (s.phase === "done") break;
+    throw new Error("stuck in " + s.phase);
+  }
+  return { state: s, log };
+}
+
+if (typeof module !== "undefined") module.exports = { fmt, parseWhole, validateProblem, loc, pageCap, best, classifyChunk, topPlacesPhrase, tooBigMsg, smallMsg, biggestMsg, productCheck, diffCheck, multHints, subHints, sumHints, placeHints, stopHints, hintSet, factList, factHint, factCheck, newState, reduce, autoSolve, answerText, sig, parts, PAGE0, PAGEN, FACT_KS, TAG, lineName, boxName };
+</script>
+
+<!-- ======================= UI ======================= -->
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let S = null, hist = [], ui = null, viewPage = null, facts = [];
+const streaks = { place: 0, mult: 0, sub: 0, stop: 0, sum: 0 };   // session only: clean answers in a row, per kind of hint
+const FADE_AT = 3;
+const freshUI = () => ({ attempts: 0, tries: [], fb: null, help: 0, cele: null });
+const ACTIVE = ["q", "qcoach", "p", "d"];
+
+/* ---------- start screen ---------- */
+function startOwn() {
+  const v = validateProblem($("dividendIn").value, $("divisorIn").value);
+  $("dividendIn").classList.remove("bad"); $("divisorIn").classList.remove("bad");
+  if (!v.ok) {
+    $("ownMsg").textContent = v.msg;
+    const f = $(v.field === "divisor" ? "divisorIn" : "dividendIn"); f.classList.add("bad"); f.focus();
+    return;
+  }
+  $("ownMsg").textContent = "";
+  startProblem(v.D, v.d);
+}
+function fillExample() { $("dividendIn").value = "864"; $("divisorIn").value = "7"; startOwn(); }
+function showStart() {
+  $("mainScreen").classList.add("hidden"); $("startScreen").classList.remove("hidden");
+  $("ownMsg").textContent = ""; $("dividendIn").value = ""; $("divisorIn").value = "";
+  $("dividendIn").classList.remove("bad"); $("divisorIn").classList.remove("bad");
+  $("dividendIn").focus();
+}
+function startProblem(D, d) {
+  S = newState(D, d); hist = []; ui = freshUI(); viewPage = null; facts = [];
+  $("startScreen").classList.add("hidden"); $("mainScreen").classList.remove("hidden");
+  $("factsBox").open = false;
+  renderFacts(); render(); window.scrollTo(0, 0);
+}
+
+/* ---------- the step machine, wired to the screen ---------- */
+function act(t, val, done) {
+  const prev = S.phase, r = reduce(S, { t, val, done });
+  if (!r.ok) {
+    if (r.kind === "phase") return;
+    if (r.count) {
+      ui.attempts++; if (TAG[prev]) streaks[TAG[prev]] = 0;
+      if (val !== undefined) ui.tries.push(String(val).replace(/[^\d,.\-\/]/g, "").slice(0, 10));
+    }
+    ui.fb = { html: r.msg, cls: "wrong" };
+    render(true); return;
+  }
+  if (TAG[prev] && ["q", "p", "d", "stop", "sum"].includes(t)) {
+    const clean = ui.attempts === 0 && ui.help === 0 && (t !== "q" || r.kind === "biggest");
+    streaks[TAG[prev]] = clean ? streaks[TAG[prev]] + 1 : 0;
+  }
+  hist.push(S); S = r.state; viewPage = null; ui = freshUI();
+  if (r.kind === "biggest") ui.cele = r.msg;
+  if (r.kind === "bigger") ui.fb = { html: r.msg, cls: "good" };
+  render();
+}
+function submitAns() { const el = $("ans"); if (el) act(S.phase, el.value); }
+function goBack() { if (!hist.length) return; S = hist.pop(); ui = freshUI(); viewPage = null; render(); }
+function moreHelp() { ui.help++; render(); }
+function setView(p) { viewPage = p; renderSheet(); }
+
+/* ---------- hints: fade after a clean streak ---------- */
+function hintHTML() {
+  const set = hintSet(S); if (!set) return "";
+  const items = [set.auto].concat(set.levels), total = items.length;
+  const faded = streaks[set.tag] >= FADE_AT;
+  let n = (faded ? 0 : 1) + ui.help;
+  if (ui.attempts >= 1) n = Math.max(n, 1);
+  if (ui.attempts >= 2) n = Math.max(n, ui.attempts);
+  n = Math.min(n, total);
+  let h = "";
+  for (let i = 0; i < n; i++) h += '<div class="hint">💡 ' + items[i] + "</div>";
+  if (n < total) h += '<button class="hintbtn" onclick="moreHelp()">💡 ' + (n === 0 ? "Need a hint?" : "More help") + "</button>";
+  return h;
+}
+
+/* ---------- the panel ---------- */
+const PILLS = ["Groups", "Multiply", "Subtract", "Done yet?", "Add the boxes"];
+function pillIndex() { return { q: 0, qcoach: 0, p: 1, d: 2, stop: 3, flip: 3, sum: 4 }[S.phase]; }
+function tagText() {
+  const n = S.steps.length;
+  switch (S.phase) {
+    case "setup": return "Set up your paper";
+    case "q": case "qcoach": case "p": case "d": return "Step " + (n + 1);
+    case "stop": return n ? "Step " + n + " done" : "Check the numbers";
+    case "flip": return "Turn the page";
+    case "sum": return "Add the boxes";
+    case "done": return "All done!";
+  }
+  return "";
+}
+const noteBody = n => n.replace(/^✏️ /, "");
+function inputRow(label, ph) {
+  return '<div class="in-row"><label for="ans">' + label + '</label><input class="num" id="ans" inputmode="numeric" autocomplete="off" placeholder="' + (ph || "") + '" onkeydown="if(event.key===\'Enter\') submitAns()"><button onclick="submitAns()">Check ✓</button></div>';
+}
+function triesHTML() { return ui.tries.length ? '<div class="tries">' + ui.tries.map(t => '<span class="try">✗ ' + esc(t) + "</span>").join("") + "</div>" : ""; }
+function fbHTML() { return ui.fb ? '<div class="feedback coach ' + ui.fb.cls + '" id="fb">' + ui.fb.html + "</div>" : ""; }
+
+function panelHTML() {
+  const s = S, n = s.steps.length, L = loc(n), d = s.d;
+  let h = "";
+  if (["q", "qcoach", "p", "d", "stop", "flip"].includes(s.phase)) h += '<div class="remain">What\'s left:<b>' + fmt(s.R) + "</b></div>";
+  if (s.note && s.phase !== "setup") {
+    const pencil = /^✏️/.test(s.note);
+    h += '<div class="write-instruction">' + (pencil ? '<span class="lbl">✏️ On your paper now</span>' : "") + noteBody(s.note) + "</div>";
+  }
+  if (ui.cele) h += '<div class="feedback coach good">' + ui.cele + "</div>";
+  switch (s.phase) {
+    case "setup":
+      h += '<div class="step-box"><div class="ask"><b>Set up your paper</b></div><div class="write-instruction" style="margin-top:0"><span class="lbl">✏️ On your paper now</span>' + noteBody(s.note) + "</div>" +
+        '<div class="sub">Your goal: take away as many groups of ' + d + " as you can on each step!</div>" +
+        '<div class="btn-row"><button class="pick go" onclick="act(\'setupDone\')">✅ My paper is ready</button></div></div>';
+      break;
+    case "q":
+      h += '<div class="step-box"><div class="ask">How many groups of <b>' + d + "</b> can you take away from <b>" + fmt(s.R) + "</b>?</div>" +
+        inputRow("Groups:", "?") +
+        '<div class="sub">Go big! The more you take away now, the fewer steps you need. This step will use lines ' + L.line1 + " and " + L.line2 + ", and box " + L.box + (L.page ? ", all" + pageWord(L.page) : "") + ".</div>" +
+        triesHTML() + hintHTML() + fbHTML() + "</div>";
+      break;
+    case "qcoach": {
+      const q = s.cur.q, c = classifyChunk(s.R, d, q);
+      h += '<div class="step-box"><div class="ask">You chose <b>' + fmt(q) + "</b> " + (q === 1 ? "group" : "groups") + " of " + d + ".</div>" +
+        '<div class="feedback coach" style="margin-top:6px">' + smallMsg(s.R, d, q, c.best) + "</div>" +
+        '<div class="btn-row"><button class="pick go" onclick="act(\'bigger\')">⬆️ Try a bigger number</button><button class="pick" onclick="act(\'keep\')">👍 Keep ' + fmt(q) + "</button></div>" +
+        '<div class="sub">You can keep ' + fmt(q) + " if you like. Bigger chunks just mean fewer steps.</div></div>";
+      break;
+    }
+    case "p":
+      h += '<div class="step-box"><div class="ask">Multiply: <b>' + d + " × " + fmt(s.cur.q) + "</b> = ?</div>" + inputRow("Answer:") + triesHTML() + hintHTML() + fbHTML() + "</div>";
+      break;
+    case "d":
+      h += '<div class="step-box"><div class="ask">Subtract: <b>' + fmt(s.R) + " − " + fmt(s.cur.p) + "</b> = ?</div>" + inputRow("Answer:") + triesHTML() + hintHTML() + fbHTML() + "</div>";
+      break;
+    case "stop":
+      h += '<div class="step-box"><div class="ask">Look at <b>' + fmt(s.R) + "</b>. Can you take away any more groups of <b>" + d + "</b>?</div>" +
+        '<div class="btn-row"><button class="pick" onclick="act(\'stop\',undefined,false)">✅ Yes, more groups fit</button><button class="pick" onclick="act(\'stop\',undefined,true)">🛑 No, I\'m done subtracting</button></div>' +
+        hintHTML() + fbHTML() + "</div>";
+      break;
+    case "flip":
+      h += '<div class="step-box"><div class="ask">Ready to keep going?</div><div class="btn-row"><button class="pick go" onclick="act(\'flipped\')">✅ I\'m ready</button></div></div>';
+      break;
+    case "sum": {
+      const qs = s.steps.map(x => fmt(x.q)).join(" + ");
+      h += '<div class="step-box"><div class="ask">Add up the numbers in your boxes: <b class="sumline">' + qs + "</b> = ?</div>" + inputRow("Total:") +
+        '<div class="sub">The leftover (' + fmt(s.R) + ") is your remainder.</div>" + triesHTML() + hintHTML() + fbHTML() + "</div>";
+      break;
+    }
+    case "done": {
+      const ans = answerText(s);
+      const boxes = s.steps.length ? "Your boxes: " + s.steps.map(x => fmt(x.q)).join(" + ") + " = " + fmt(s.quot) : "No groups of " + d + " fit in " + fmt(s.D) + ", so there are no boxes to fill.";
+      h += '<div class="final-answer">🎉 You did it! Does your paper match?<div class="big-ans" id="finalAns">' + fmt(s.D) + " ÷ " + d + " = " + ans + "</div>" +
+        "<div>" + boxes + "</div><div>" + (s.rem === 0 ? "No remainder: the last number on your paper is 0." : "Remainder: " + fmt(s.rem) + " (the last number on your paper).") + "</div></div>" +
+        '<div class="btn-row"><button class="big" onclick="showStart()">New problem ▶</button></div>';
+      break;
+    }
+  }
+  return h;
+}
+
+function render(shake) {
+  $("ptitle").innerHTML = fmt(S.D) + " ÷ " + S.d + '<span class="tag">' + tagText() + "</span>";
+  const pi = pillIndex();
+  $("loop").innerHTML = PILLS.map((t, i) => '<span class="' + (S.phase === "done" ? "past" : i === pi ? "on" : "") + '">' + t + "</span>").join("<i>›</i>");
+  $("panel").innerHTML = panelHTML();
+  $("backBtn").disabled = !hist.length;
+  renderSheet();
+  const a = $("ans");
+  if (a) { a.focus({ preventScroll: true }); if (shake) { a.classList.add("shake"); a.select(); } }
+}
+
+/* ---------- the paper mirror (same layout as the template) ---------- */
+function pageStart(p) { return p === 0 ? 0 : PAGE0 + (p - 1) * PAGEN; }
+function focusPage() {
+  const n = S.steps.length;
+  if (ACTIVE.includes(S.phase)) return loc(n).page;
+  if (S.phase === "stop" || S.phase === "flip") return n > 0 ? loc(n - 1).page : 0;
+  return 0;
+}
+function pagesUsed() {
+  const n = S.steps.length; let hi = n > 0 ? loc(n - 1).page : 0;
+  if (ACTIVE.includes(S.phase)) hi = Math.max(hi, loc(n).page);
+  return hi + 1;
+}
+function renderSheet() {
+  const used = pagesUsed(), pg = Math.min(viewPage == null ? focusPage() : viewPage, used - 1);
+  const names = ["Front", "Back", "Extra page"];
+  $("tabs").innerHTML = '<span class="lab">📄 Your paper</span>' + (used > 1 ? Array.from({ length: used }, (_, i) => '<button class="' + (i === pg ? "on" : "") + '" onclick="setView(' + i + ')">' + names[Math.min(i, 2)] + "</button>").join("") : "");
+  $("sheet").innerHTML = sheetHTML(pg);
+}
+function sheetHTML(pg) {
+  const s = S, n = s.steps.length, cap = pageCap(pg), start = pageStart(pg), nd = String(s.D).length;
+  let fresh = null;
+  if (s.phase === "p") fresh = { k: "box", i: n };
+  else if (s.phase === "d") fresh = { k: "chunk", i: n };
+  else if (n > 0 && s.note && ["stop", "q", "qcoach", "flip"].includes(s.phase)) fresh = { k: "diff", i: n - 1 };
+  const fr = (k, i) => fresh && fresh.k === k && fresh.i === i;
+  const cell = (txt, isFresh) => '<div class="nc"><span class="' + (isFresh ? "fresh" : "") + '">' + txt + "</span></div>";
+  let h = '<div class="sheet" style="--w:' + (nd + 2) + 'ch">';
+  h += '<div class="sheet-title">' + (pg === 0 ? "Partial Quotients" : "Partial Quotients (continued)") + "</div>";
+  if (pg === 0) {
+    const setup = s.phase === "setup";
+    const ans = s.phase === "done" ? '<div class="ans shown fresh">' + answerText(s) + "</div>" : s.phase === "sum" ? '<div class="ans slot">answer goes here</div>' : "";
+    h += '<div class="srow head"><div class="sl"><div class="brk"><div class="divisor"><span class="' + (setup ? "t-target" : "") + '">' + s.d + '</span></div><div class="curve"></div><div class="bar"></div>' +
+      '<div class="nc"><span class="' + (setup ? "t-target" : "") + '">' + fmt(s.D) + "</span></div></div></div><div class=\"sr head\">" + ans + "</div></div>";
+  }
+  for (let i = 0; i < cap; i++) {
+    const g = start + i, st = s.steps[g], cur = g === n;
+    // chunk row (with the box)
+    let chunk = "", box = "", boxCls = "", rowT = "";
+    if (st) { chunk = cell("− " + fmt(st.p), fr("chunk", g)); box = fmt(st.q); }
+    else if (cur) {
+      if (s.phase === "q" || s.phase === "qcoach") { box = "?"; boxCls = "target"; rowT = "target"; }
+      else if (s.phase === "p") { chunk = '<div class="nc"><span class="slot">− ?</span></div>'; box = fmt(s.cur.q); rowT = "target"; }
+      else if (s.phase === "d") { chunk = cell("− " + fmt(s.cur.p), true); box = fmt(s.cur.q); }
+    }
+    const boxFresh = st ? fr("box", g) : (cur && s.phase === "p");
+    h += '<div class="srow ' + rowT + '"><div class="sl" data-n="' + (2 * i + 1) + '">' + chunk + '</div><div class="sr"><div class="sbox ' + boxCls + (box && box !== "?" ? " has" : "") + '" data-n="' + (i + 1) + '">' + (box ? '<span class="' + (boxFresh ? "fresh" : "") + '">' + box + "</span>" : "") + "</div></div></div>";
+    // difference row
+    let diff = "", rowD = "";
+    if (st) diff = cell(fmt(st.r), fr("diff", g));
+    else if (cur && s.phase === "d") { diff = '<div class="nc"><span class="slot">?</span></div>'; rowD = "target"; }
+    h += '<div class="srow ' + rowD + (i === cap - 1 ? " last" : "") + '"><div class="sl" data-n="' + (2 * i + 2) + '">' + diff + '</div><div class="sr"></div></div>';
+  }
+  if (pg === 0) h += '<div class="foot">Need more steps? Keep going on the back.</div>';
+  return h + "</div>";
+}
+
+/* ---------- friendly facts ---------- */
+function renderFacts() {
+  const list = factList(S.D, S.d), box = $("factsBox");
+  if (!list.length) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  let h = '<p class="tip">Tap a fact to add it. Work it out, then jot it in the margin of your paper (or on scrap paper) so you can peek at it when you pick a chunk.</p><div class="chips">';
+  list.forEach(k => { const a = facts.some(f => f.k === k); h += '<button class="chip' + (a ? " added" : "") + '"' + (a ? " disabled" : "") + ' onclick="addFact(' + k + ')">' + (a ? "✓ " : "") + S.d + " × " + fmt(k) + "</button>"; });
+  h += '</div><div id="factRows">';
+  facts.forEach(f => {
+    h += '<div class="frow" data-k="' + f.k + '"><span class="eq">' + S.d + " × " + fmt(f.k) + ' =</span><input inputmode="numeric" autocomplete="off" aria-label="' + S.d + " times " + f.k + '" value="' + esc(f.val) + '" class="' + (f.done ? "ok" : "") + '"' + (f.done ? " readonly" : "") +
+      ' oninput="factInput(this)" onkeydown="if(event.key===\'Enter\') factDo(this)" onblur="if(this.value) factDo(this)"><span class="fmsg ' + (f.done ? "ok" : "") + '">' + (f.msg || "") + "</span></div>";
+  });
+  $("factsBody").innerHTML = h + "</div>";
+}
+function addFact(k) {
+  if (facts.some(f => f.k === k)) return;
+  facts.push({ k, val: "", done: false, msg: "" });
+  renderFacts();
+  const inp = document.querySelector('.frow[data-k="' + k + '"] input'); if (inp) inp.focus();
+}
+function factInput(el) {
+  const k = +el.closest(".frow").dataset.k, f = facts.find(x => x.k === k);
+  f.val = el.value;
+  if (el.value.replace(/\D/g, "").length >= String(S.d * k).length) factDo(el);
+}
+function factDo(el) {
+  const row = el.closest(".frow"), k = +row.dataset.k, f = facts.find(x => x.k === k);
+  if (f.done) return;
+  const r = factCheck(S.d, k, el.value), msg = row.querySelector(".fmsg");
+  if (r.ok) {
+    f.done = true; f.msg = "✓ Jot it down: " + S.d + " × " + fmt(k) + " = " + fmt(r.value);
+    el.classList.add("ok"); el.readOnly = true; msg.className = "fmsg ok";
+  } else { f.msg = r.msg; msg.className = "fmsg"; }
+  msg.textContent = f.msg;
+}
+</script>
+</body>
+</html>
