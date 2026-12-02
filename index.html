@@ -129,6 +129,19 @@
   .ans.shown { color: #1e7e34; border: 2px solid #28a745; background: #e6f6ea; }
   .foot { font-family: system-ui, sans-serif; font-weight: normal; font-size: 0.7rem; text-align: center; color: #777; margin-top: 6px; }
 
+
+  /* ===== The multiplication key ===== */
+  .keycard { background: white; border: 2px solid #ddd; border-radius: 10px; padding: 10px 14px; margin-top: 12px; }
+  .keycard .kt { font-weight: bold; margin-bottom: 6px; }
+  .kchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .kchip { font-family: 'Courier New', monospace; font-weight: bold; font-size: 1rem; background: #eef6f4; color: #0b6b57; border: 2px solid #cfe5e0; border-radius: 8px; padding: 3px 10px; white-space: nowrap; }
+  .kchip.hl { background: #fff3cd; border-color: #ffc107; color: #5c4300; }
+  .kcap { margin-top: 8px; font-size: 1rem; color: #444; line-height: 1.4; }
+  .keycard + .write-instruction, .step-box .keycard { margin-top: 10px; }
+  .kc { position: absolute; right: 4px; top: 2px; bottom: 2px; display: flex; align-items: center; font-size: 0.72rem; color: #0b6b57; white-space: nowrap; border-radius: 4px; padding: 0 3px; }
+  .kc.hl { background: #fff3cd; box-shadow: 0 0 0 2px #ffc107; color: #5c4300; }
+  .kc .slot { font-size: 0.72rem; }
+
   @media (max-width: 760px) {
     .work { display: block; }
     .col-mirror { position: static; margin-top: 16px; }
@@ -369,9 +382,10 @@ function stopHints(R, d) {
   return { auto: "Compare " + B(fmt(R)) + " with " + B(d) + ". If " + fmt(R) + " is as big as " + d + " or bigger, another group fits. If it's smaller, you're done.",
     levels: ["Ask yourself: does even one group, " + d + " × 1 = " + d + ", fit inside " + fmt(R) + "?"] };
 }
-const TAG = { q: "place", p: "mult", d: "sub", stop: "stop", sum: "sum" };
+const TAG = { key: "key", q: "place", p: "mult", d: "sub", stop: "stop", sum: "sum" };
 function hintSet(s) {
   switch (s.phase) {
+    case "key": return Object.assign({ tag: "key" }, keyHints(s.d, s.keyKs[s.keyI], s.keyVals));
     case "q": return Object.assign({ tag: "place" }, placeHints(s.R, s.d));
     case "p": return Object.assign({ tag: "mult" }, multHints(s.d, s.cur.q));
     case "d": return Object.assign({ tag: "sub" }, subHints(s.R, s.cur.p));
@@ -379,6 +393,40 @@ function hintSet(s) {
     case "sum": return Object.assign({ tag: "sum" }, sumHints(s.steps.map(x => x.q)));
   }
   return null;
+}
+
+
+/* ===================== the multiplication key (landmark multiples) ===================== */
+// Built from one fact the student knows (x 10) using only mental-math moves:
+// halve (x 10 -> x 5), double (x 10 -> x 20 -> x 40), and ten times (x 10 -> x 100 -> x 1,000).
+const KEY_LADDER = [10, 5, 20, 40, 100, 200, 400, 1000, 2000, 4000];   // build order
+const KEY_REL = { 10: { t: "base" }, 5: { t: "half", from: 10 }, 20: { t: "double", from: 10 }, 40: { t: "double", from: 20 },
+  100: { t: "ten", from: 10 }, 200: { t: "double", from: 100 }, 400: { t: "double", from: 200 },
+  1000: { t: "ten", from: 100 }, 2000: { t: "double", from: 1000 }, 4000: { t: "double", from: 2000 } };
+// Only landmarks that fit in the dividend. x 10 is also built when x 5 fits (it is the stepping stone for halving),
+// even if x 10 itself is just over. Nothing else past the dividend is built.
+function keyList(D, d) {
+  if (D < 5 * d) return [];
+  return KEY_LADDER.filter(k => k === 10 || d * k <= D);
+}
+function closestUnder(ks, d, R) {
+  let b = null;
+  for (const k of ks) if (d * k <= R && (b === null || k > b)) b = k;
+  return b;
+}
+function keyHints(d, k, vals) {
+  const rel = KEY_REL[k], p = d * k, eq = d + " × " + fmt(k) + " = " + fmt(p);
+  if (rel.t === "base") return { auto: "Strategy: × 10 puts a zero on the end of " + B(d) + ".", levels: [d + " × 1 = " + d + ", so " + d + " × 10 is " + d + " with one zero.", B(eq) + "."] };
+  const n = vals[rel.from];
+  if (rel.t === "half") return { auto: "Strategy: × 5 is half of × 10. Half of " + B(fmt(n)) + "?",
+    levels: ["Half means " + fmt(n) + " ÷ 2. What number plus itself makes " + fmt(n) + "?", fmt(p) + " + " + fmt(p) + " = " + fmt(n) + ", so " + B(eq) + "."] };
+  if (rel.t === "double") {
+    const sg = sig(n), ps = parts(n);
+    const l1 = sg ? "2 × " + sg.a + " = " + (2 * sg.a) + ", then add " + zerosWord(sg.z) + "." : ps.map(x => "2 × " + fmt(x) + " = " + fmt(2 * x)).join(", ") + ". Now add those.";
+    return { auto: "Strategy: × " + fmt(k) + " is double × " + fmt(rel.from) + ". Double " + B(fmt(n)) + "?", levels: [l1, fmt(n) + " + " + fmt(n) + " = " + fmt(p) + ", so " + B(eq) + "."] };
+  }
+  return { auto: "Strategy: × " + fmt(k) + " is ten times as much as × " + fmt(rel.from) + ". Ten times " + B(fmt(n)) + "?",
+    levels: ["Slide every digit of " + fmt(n) + " one place to the left and put a zero on the end.", fmt(n) + " × 10 = " + fmt(p) + ", so " + B(eq) + "."] };
 }
 
 /* ===================== friendly facts ===================== */
@@ -403,8 +451,10 @@ function factCheck(d, k, raw) {
 }
 
 /* ===================== the step machine ===================== */
-function newState(D, d) {
-  const s = { D, d, R: D, steps: [], cur: { q: null, p: null }, phase: "setup", note: "", quot: null, rem: null };
+// opts.key === false skips the key builder (kept for a later Level 2); custom mode always builds the key for now.
+function newState(D, d, opts) {
+  const ks = opts && opts.key === false ? [] : keyList(D, d);
+  const s = { D, d, R: D, steps: [], cur: { q: null, p: null }, phase: "setup", note: "", quot: null, rem: null, keyOn: ks.length > 0, keyKs: ks, keyVals: {}, keyI: 0 };
   s.note = setupNote(s);
   return s;
 }
@@ -427,8 +477,24 @@ function reduce(state, act) {
   switch (act.t) {
     case "setupDone": {
       if (s.phase !== "setup") return { ok: false, kind: "phase" };
-      s.note = ""; s.phase = s.R < s.d ? "stop" : "q";
+      s.note = ""; s.phase = s.keyOn ? "key" : s.R < s.d ? "stop" : "q";
       return { ok: true, state: s, kind: "setup" };
+    }
+    case "key": {
+      if (s.phase !== "key") return { ok: false, kind: "phase" };
+      const v = parseWhole(act.val);
+      if (!v.ok) return { ok: false, kind: "parse", count: false, msg: v.msg };
+      const k = s.keyKs[s.keyI], c = productCheck(s.d, k, v.value);
+      if (!c.ok) return { ok: false, kind: c.kind, count: true, msg: c.msg };
+      s.keyVals[k] = v.value; s.keyI++;
+      s.note = "✏️ On <b>line " + s.keyI + "</b>, on the right side of the line (keep the left side for your work), write <b>" + s.d + " × " + fmt(k) + " = " + fmt(v.value) + "</b>.";
+      if (s.keyI >= s.keyKs.length) { s.phase = "keydone"; return { ok: true, state: s, kind: "keyall" }; }
+      return { ok: true, state: s, kind: "key" };
+    }
+    case "keyOk": {
+      if (s.phase !== "keydone") return { ok: false, kind: "phase" };
+      s.note = ""; s.phase = s.R < s.d ? "stop" : "q";
+      return { ok: true, state: s, kind: "keyOk" };
     }
     case "q": {
       if (s.phase !== "q") return { ok: false, kind: "phase" };
@@ -523,6 +589,7 @@ function autoSolve(D, d, pick, opts) {
   const log = [];
   const go = a => { const r = reduce(s, a); if (!r.ok) throw new Error("rejected " + JSON.stringify(a) + " " + r.kind + " at " + JSON.stringify(s)); s = r.state; return r; };
   go({ t: "setupDone" });
+  if (s.phase === "key") { for (const k of s.keyKs) go({ t: "key", val: String(d * k) }); go({ t: "keyOk" }); }
   while (guard++ < 20000) {
     if (s.phase === "stop") {
       const r = go({ t: "stop", done: s.R < s.d });
@@ -546,7 +613,7 @@ function autoSolve(D, d, pick, opts) {
   return { state: s, log };
 }
 
-if (typeof module !== "undefined") module.exports = { fmt, parseWhole, validateProblem, loc, pageCap, best, classifyChunk, topPlacesPhrase, tooBigMsg, smallMsg, biggestMsg, productCheck, diffCheck, multHints, subHints, sumHints, placeHints, stopHints, hintSet, factList, factHint, factCheck, newState, reduce, autoSolve, answerText, sig, parts, PAGE0, PAGEN, FACT_KS, TAG, lineName, boxName };
+if (typeof module !== "undefined") module.exports = { KEY_LADDER, KEY_REL, keyList, closestUnder, keyHints, fmt, parseWhole, validateProblem, loc, pageCap, best, classifyChunk, topPlacesPhrase, tooBigMsg, smallMsg, biggestMsg, productCheck, diffCheck, multHints, subHints, sumHints, placeHints, stopHints, hintSet, factList, factHint, factCheck, newState, reduce, autoSolve, answerText, sig, parts, PAGE0, PAGEN, FACT_KS, TAG, lineName, boxName };
 </script>
 
 <!-- ======================= UI ======================= -->
@@ -554,7 +621,7 @@ if (typeof module !== "undefined") module.exports = { fmt, parseWhole, validateP
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let S = null, hist = [], ui = null, viewPage = null, facts = [];
-const streaks = { place: 0, mult: 0, sub: 0, stop: 0, sum: 0 };   // session only: clean answers in a row, per kind of hint
+const streaks = { key: 0, place: 0, mult: 0, sub: 0, stop: 0, sum: 0 };   // session only: clean answers in a row, per kind of hint
 const FADE_AT = 3;
 const freshUI = () => ({ attempts: 0, tries: [], fb: null, help: 0, cele: null });
 const ACTIVE = ["q", "qcoach", "p", "d"];
@@ -597,7 +664,7 @@ function act(t, val, done) {
     ui.fb = { html: r.msg, cls: "wrong" };
     render(true); return;
   }
-  if (TAG[prev] && ["q", "p", "d", "stop", "sum"].includes(t)) {
+  if (TAG[prev] && ["key", "q", "p", "d", "stop", "sum"].includes(t)) {
     const clean = ui.attempts === 0 && ui.help === 0 && (t !== "q" || r.kind === "biggest");
     streaks[TAG[prev]] = clean ? streaks[TAG[prev]] + 1 : 0;
   }
@@ -628,11 +695,18 @@ function hintHTML() {
 
 /* ---------- the panel ---------- */
 const PILLS = ["Groups", "Multiply", "Subtract", "Done yet?", "Add the boxes"];
-function pillIndex() { return { q: 0, qcoach: 0, p: 1, d: 2, stop: 3, flip: 3, sum: 4 }[S.phase]; }
+const pills = () => (S.keyOn ? ["Key"] : []).concat(PILLS);
+function pillIndex() {
+  if (S.phase === "key" || S.phase === "keydone") return S.keyOn ? 0 : -1;
+  const i = { q: 0, qcoach: 0, p: 1, d: 2, stop: 3, flip: 3, sum: 4 }[S.phase];
+  return i === undefined ? -1 : i + (S.keyOn ? 1 : 0);
+}
 function tagText() {
   const n = S.steps.length;
   switch (S.phase) {
     case "setup": return "Set up your paper";
+    case "key": return "Build your key";
+    case "keydone": return "Your key is ready";
     case "q": case "qcoach": case "p": case "d": return "Step " + (n + 1);
     case "stop": return n ? "Step " + n + " done" : "Check the numbers";
     case "flip": return "Turn the page";
@@ -663,6 +737,21 @@ function panelHTML() {
         '<div class="sub">Your goal: take away as many groups of ' + d + " as you can on each step!</div>" +
         '<div class="btn-row"><button class="pick go" onclick="act(\'setupDone\')">✅ My paper is ready</button></div></div>';
       break;
+    case "key": {
+      const k = s.keyKs[s.keyI];
+      h += '<div class="step-box"><div class="ask">Build your key: <b>' + d + " × " + fmt(k) + "</b> = ?</div>" + inputRow("Answer:") +
+        '<div class="sub">' + (s.keyI === 0 ? "A key is a short list of easy multiples of " + d + ", built from facts you know: × 10, halves, and doubles. " +
+          "✏️ Write it on the <b>right side of your lines</b> (keep the left side for your work), one fact per line, starting on line 1. " : "") + "Key fact " + (s.keyI + 1) + " of " + s.keyKs.length + ".</div>" +
+        triesHTML() + hintHTML() + fbHTML() + "</div>";
+      break;
+    }
+    case "keydone": {
+      const best = closestUnder(s.keyKs, d, s.D);
+      h += '<div class="step-box"><div class="ask"><b>🔑 Your key is ready!</b></div>' + keyCardHTML(s.D) +
+        (best ? '<div class="write-instruction"><span class="lbl">✏️ On your paper now</span>Circle <b>' + d + " × " + fmt(best) + " = " + fmt(d * best) + "</b> in your key. It's the closest one under " + fmt(s.D) + ", so you can take away at least " + fmt(best) + " groups of " + d + " on your first step.</div>" : "") +
+        '<div class="btn-row"><button class="pick go" onclick="act(\'keyOk\')">✅ Start taking away groups</button></div></div>';
+      break;
+    }
     case "q":
       h += '<div class="step-box"><div class="ask">How many groups of <b>' + d + "</b> can you take away from <b>" + fmt(s.R) + "</b>?</div>" +
         inputRow("Groups:", "?") +
@@ -706,13 +795,22 @@ function panelHTML() {
       break;
     }
   }
+  if (s.keyOn && ["q", "qcoach", "p", "d", "stop", "flip"].includes(s.phase)) h += keyCardHTML(s.R);
+  return h;
+}
+const TS = "\u2009";
+function keyCardHTML(R) {
+  const s = S, d = s.d, ks = s.keyKs.slice().sort((a, b) => a - b), best = closestUnder(s.keyKs, d, R);
+  let h = '<div class="keycard"><div class="kt">🔑 Your key</div><div class="kchips">';
+  ks.forEach(k => { h += '<span class="kchip' + (k === best ? " hl" : "") + '">' + d + " × " + fmt(k) + " = " + fmt(d * k) + "</span>"; });
+  h += '</div><div class="kcap">' + (best ? "Closest under <b>" + fmt(R) + "</b>: <b>" + d + " × " + fmt(best) + " = " + fmt(d * best) + "</b>" : "Nothing in your key fits under " + fmt(R) + ". Count by " + d + "s to see how many fit.") + "</div></div>";
   return h;
 }
 
 function render(shake) {
   $("ptitle").innerHTML = fmt(S.D) + " ÷ " + S.d + '<span class="tag">' + tagText() + "</span>";
   const pi = pillIndex();
-  $("loop").innerHTML = PILLS.map((t, i) => '<span class="' + (S.phase === "done" ? "past" : i === pi ? "on" : "") + '">' + t + "</span>").join("<i>›</i>");
+  $("loop").innerHTML = pills().map((t, i) => '<span class="' + (S.phase === "done" ? "past" : i === pi ? "on" : "") + '">' + t + "</span>").join("<i>›</i>");
   $("panel").innerHTML = panelHTML();
   $("backBtn").disabled = !hist.length;
   renderSheet();
@@ -746,6 +844,15 @@ function sheetHTML(pg) {
   else if (s.phase === "d") fresh = { k: "chunk", i: n };
   else if (n > 0 && s.note && ["stop", "q", "qcoach", "flip"].includes(s.phase)) fresh = { k: "diff", i: n - 1 };
   const fr = (k, i) => fresh && fresh.k === k && fresh.i === i;
+  const kHL = s.phase === "keydone" ? closestUnder(s.keyKs, s.d, s.D) : ["q", "qcoach", "p", "d", "stop", "flip"].includes(s.phase) ? closestUnder(s.keyKs, s.d, s.R) : null;
+  const keyCell = ri => {
+    if (pg !== 0 || !s.keyOn || ri >= s.keyKs.length) return "";
+    const k = s.keyKs[ri], eq = s.d + TS + "×" + TS + fmt(k) + TS + "=" + TS;
+    if (s.keyVals[k] !== undefined) return '<div class="kc' + (k === kHL ? " hl" : "") + '"><span class="' + (s.phase === "key" && ri === s.keyI - 1 ? "fresh" : "") + '">' + eq + fmt(s.keyVals[k]) + "</span></div>";
+    if (s.phase === "key" && ri === s.keyI) return '<div class="kc"><span class="slot">' + eq + "?</span></div>";
+    return "";
+  };
+  const keyT = ri => s.phase === "key" && pg === 0 && ri === s.keyI ? "target" : "";
   const cell = (txt, isFresh) => '<div class="nc"><span class="' + (isFresh ? "fresh" : "") + '">' + txt + "</span></div>";
   let h = '<div class="sheet" style="--w:' + (nd + 2) + 'ch">';
   h += '<div class="sheet-title">' + (pg === 0 ? "Partial Quotients" : "Partial Quotients (continued)") + "</div>";
@@ -766,12 +873,12 @@ function sheetHTML(pg) {
       else if (s.phase === "d") { chunk = cell("− " + fmt(s.cur.p), true); box = fmt(s.cur.q); }
     }
     const boxFresh = st ? fr("box", g) : (cur && s.phase === "p");
-    h += '<div class="srow ' + rowT + '"><div class="sl" data-n="' + (2 * i + 1) + '">' + chunk + '</div><div class="sr"><div class="sbox ' + boxCls + (box && box !== "?" ? " has" : "") + '" data-n="' + (i + 1) + '">' + (box ? '<span class="' + (boxFresh ? "fresh" : "") + '">' + box + "</span>" : "") + "</div></div></div>";
+    h += '<div class="srow ' + rowT + ' ' + keyT(2 * i) + '"><div class="sl" data-n="' + (2 * i + 1) + '">' + chunk + keyCell(2 * i) + '</div><div class="sr"><div class="sbox ' + boxCls + (box && box !== "?" ? " has" : "") + '" data-n="' + (i + 1) + '">' + (box ? '<span class="' + (boxFresh ? "fresh" : "") + '">' + box + "</span>" : "") + "</div></div></div>";
     // difference row
     let diff = "", rowD = "";
     if (st) diff = cell(fmt(st.r), fr("diff", g));
     else if (cur && s.phase === "d") { diff = '<div class="nc"><span class="slot">?</span></div>'; rowD = "target"; }
-    h += '<div class="srow ' + rowD + (i === cap - 1 ? " last" : "") + '"><div class="sl" data-n="' + (2 * i + 2) + '">' + diff + '</div><div class="sr"></div></div>';
+    h += '<div class="srow ' + rowD + (i === cap - 1 ? " last" : "") + ' ' + keyT(2 * i + 1) + '"><div class="sl" data-n="' + (2 * i + 2) + '">' + diff + keyCell(2 * i + 1) + '</div><div class="sr"></div></div>';
   }
   if (pg === 0) h += '<div class="foot">Need more steps? Keep going on the back.</div>';
   return h + "</div>";
