@@ -76,21 +76,6 @@
   @keyframes shake { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
   .sumline { font-family: 'Courier New', monospace; font-weight: bold; }
 
-  /* Friendly facts */
-  .facts { background: white; border: 2px solid #ddd; border-radius: 10px; padding: 8px 14px; margin-top: 12px; }
-  .facts summary { cursor: pointer; font-weight: bold; padding: 8px 0; min-height: 28px; }
-  .facts .tip { color: #555; font-size: 0.95rem; margin: 4px 0 10px; line-height: 1.45; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { background: white; color: #0066cc; border: 2px solid #0066cc; padding: 6px 14px; min-height: 44px; font-size: 1.05rem; }
-  .chip.added, .chip.added:disabled { background: #e6f6ea; border-color: #28a745; color: #1e7e34; cursor: default; }
-  .frow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 1.15rem; }
-  .frow .eq { font-family: 'Courier New', monospace; font-weight: bold; min-width: 130px; }
-  .frow input { width: 100px; font-size: 1.3rem; padding: 6px 10px; border: 2px solid #ccc; border-radius: 8px; text-align: right; font-family: inherit; box-sizing: border-box; }
-  .frow input:focus { outline: none; border-color: #0066cc; }
-  .frow input.ok { border-color: #28a745; background: #e6f6ea; }
-  .frow .fmsg { flex-basis: 100%; font-size: 0.95rem; color: #a12a36; }
-  .frow .fmsg.ok { color: #1e7e34; font-weight: bold; }
-
   /* ===== The paper mirror: same layout as Thomas's template ===== */
   .tabs { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
   .tabs .lab { font-size: 0.85rem; color: #666; margin-right: auto; }
@@ -190,10 +175,6 @@
   <div class="work">
     <div class="col-panel">
       <div id="panel" aria-live="polite"></div>
-      <details class="facts" id="factsBox">
-        <summary>🧰 Friendly facts (optional)</summary>
-        <div id="factsBody"></div>
-      </details>
       <div class="controls"><button id="backBtn" class="secondary" onclick="goBack()">← Back</button></div>
     </div>
     <div class="col-mirror">
@@ -212,7 +193,6 @@ const POW = [1, 10, 100, 1000, 10000, 100000];
 const PLACES = ["ones", "tens", "hundreds", "thousands", "ten-thousands"];
 const MAX_DIVIDEND = 9999, MAX_DIVISOR = 99;
 const PAGE0 = 7, PAGEN = 9;            // boxes on the front / on each continued page
-const FACT_KS = [1, 2, 5, 10, 20, 50, 100, 1000];
 const B = x => "<b>" + x + "</b>";
 const zerosWord = z => z + (z === 1 ? " zero" : " zeros");
 
@@ -429,27 +409,6 @@ function keyHints(d, k, vals) {
     levels: ["Slide every digit of " + fmt(n) + " one place to the left and put a zero on the end.", fmt(n) + " × 10 = " + fmt(p) + ", so " + B(eq) + "."] };
 }
 
-/* ===================== friendly facts ===================== */
-function factList(D, d) { return FACT_KS.filter(k => d * k <= D); }
-function factHint(d, k) {
-  switch (k) {
-    case 1: return "One group of " + d + " is just " + d + ".";
-    case 2: return "Double it: " + d + " + " + d + ".";
-    case 5: return "Half of the × 10 fact. Find " + d + " × 10 first, then cut it in half.";
-    case 10: return "× 10 slides every digit one place to the left. Think: " + d + " with one zero on the end.";
-    case 20: return "Double the × 10 fact. Find " + d + " × 10 first, then double it.";
-    case 50: return "Half of the × 100 fact. Find " + d + " × 100 first, then cut it in half.";
-    case 100: return "× 100 means two zeros on the end of " + d + ".";
-    case 1000: return "× 1,000 means three zeros on the end of " + d + ".";
-  }
-  return "";
-}
-function factCheck(d, k, raw) {
-  const v = parseWhole(raw);
-  if (!v.ok) return v;
-  return v.value === d * k ? { ok: true, value: v.value } : { ok: false, kind: "wrong", msg: "Not quite. " + factHint(d, k) };
-}
-
 /* ===================== the step machine ===================== */
 // opts.key === false skips the key builder (kept for a later Level 2); custom mode always builds the key for now.
 function newState(D, d, opts) {
@@ -613,14 +572,14 @@ function autoSolve(D, d, pick, opts) {
   return { state: s, log };
 }
 
-if (typeof module !== "undefined") module.exports = { KEY_LADDER, KEY_REL, keyList, closestUnder, keyHints, fmt, parseWhole, validateProblem, loc, pageCap, best, classifyChunk, topPlacesPhrase, tooBigMsg, smallMsg, biggestMsg, productCheck, diffCheck, multHints, subHints, sumHints, placeHints, stopHints, hintSet, factList, factHint, factCheck, newState, reduce, autoSolve, answerText, sig, parts, PAGE0, PAGEN, FACT_KS, TAG, lineName, boxName };
+if (typeof module !== "undefined") module.exports = { KEY_LADDER, KEY_REL, keyList, closestUnder, keyHints, fmt, parseWhole, validateProblem, loc, pageCap, best, classifyChunk, topPlacesPhrase, tooBigMsg, smallMsg, biggestMsg, productCheck, diffCheck, multHints, subHints, sumHints, placeHints, stopHints, hintSet, newState, reduce, autoSolve, answerText, sig, parts, PAGE0, PAGEN, TAG, lineName, boxName };
 </script>
 
 <!-- ======================= UI ======================= -->
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-let S = null, hist = [], ui = null, viewPage = null, facts = [];
+let S = null, hist = [], ui = null, viewPage = null;
 const streaks = { key: 0, place: 0, mult: 0, sub: 0, stop: 0, sum: 0 };   // session only: clean answers in a row, per kind of hint
 const FADE_AT = 3;
 const freshUI = () => ({ attempts: 0, tries: [], fb: null, help: 0, cele: null });
@@ -646,10 +605,9 @@ function showStart() {
   $("dividendIn").focus();
 }
 function startProblem(D, d) {
-  S = newState(D, d); hist = []; ui = freshUI(); viewPage = null; facts = [];
+  S = newState(D, d); hist = []; ui = freshUI(); viewPage = null;
   $("startScreen").classList.add("hidden"); $("mainScreen").classList.remove("hidden");
-  $("factsBox").open = false;
-  renderFacts(); render(); window.scrollTo(0, 0);
+  render(); window.scrollTo(0, 0);
 }
 
 /* ---------- the step machine, wired to the screen ---------- */
@@ -884,41 +842,6 @@ function sheetHTML(pg) {
   return h + "</div>";
 }
 
-/* ---------- friendly facts ---------- */
-function renderFacts() {
-  const list = factList(S.D, S.d), box = $("factsBox");
-  if (!list.length) { box.classList.add("hidden"); return; }
-  box.classList.remove("hidden");
-  let h = '<p class="tip">Tap a fact to add it. Work it out, then jot it in the margin of your paper (or on scrap paper) so you can peek at it when you pick a chunk.</p><div class="chips">';
-  list.forEach(k => { const a = facts.some(f => f.k === k); h += '<button class="chip' + (a ? " added" : "") + '"' + (a ? " disabled" : "") + ' onclick="addFact(' + k + ')">' + (a ? "✓ " : "") + S.d + " × " + fmt(k) + "</button>"; });
-  h += '</div><div id="factRows">';
-  facts.forEach(f => {
-    h += '<div class="frow" data-k="' + f.k + '"><span class="eq">' + S.d + " × " + fmt(f.k) + ' =</span><input inputmode="numeric" autocomplete="off" aria-label="' + S.d + " times " + f.k + '" value="' + esc(f.val) + '" class="' + (f.done ? "ok" : "") + '"' + (f.done ? " readonly" : "") +
-      ' oninput="factInput(this)" onkeydown="if(event.key===\'Enter\') factDo(this)" onblur="if(this.value) factDo(this)"><span class="fmsg ' + (f.done ? "ok" : "") + '">' + (f.msg || "") + "</span></div>";
-  });
-  $("factsBody").innerHTML = h + "</div>";
-}
-function addFact(k) {
-  if (facts.some(f => f.k === k)) return;
-  facts.push({ k, val: "", done: false, msg: "" });
-  renderFacts();
-  const inp = document.querySelector('.frow[data-k="' + k + '"] input'); if (inp) inp.focus();
-}
-function factInput(el) {
-  const k = +el.closest(".frow").dataset.k, f = facts.find(x => x.k === k);
-  f.val = el.value;
-  if (el.value.replace(/\D/g, "").length >= String(S.d * k).length) factDo(el);
-}
-function factDo(el) {
-  const row = el.closest(".frow"), k = +row.dataset.k, f = facts.find(x => x.k === k);
-  if (f.done) return;
-  const r = factCheck(S.d, k, el.value), msg = row.querySelector(".fmsg");
-  if (r.ok) {
-    f.done = true; f.msg = "✓ Jot it down: " + S.d + " × " + fmt(k) + " = " + fmt(r.value);
-    el.classList.add("ok"); el.readOnly = true; msg.className = "fmsg ok";
-  } else { f.msg = r.msg; msg.className = "fmsg"; }
-  msg.textContent = f.msg;
-}
 </script>
 </body>
 </html>
