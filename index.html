@@ -6,7 +6,7 @@
 <title>Partial Quotients Helper</title>
 <style>
   /* ===== Shared look from the Multiplication and Long Division guides ===== */
-  body { font-family: system-ui, -apple-system, sans-serif; max-width: 960px; margin: 0 auto; padding: 16px; background: #f8f9fa; color: #222; }
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 1320px; margin: 0 auto; padding: 16px; background: #f8f9fa; color: #222; }
   h1 { font-size: 1.4rem; text-align: center; margin-bottom: 0.5rem; }
   .subtitle { text-align: center; color: #555; margin-bottom: 1.5rem; font-size: 0.95rem; }
   .hidden { display: none !important; }
@@ -57,9 +57,13 @@
   .loop span.on { background: #0066cc; color: white; font-weight: bold; }
   .loop span.past { background: #d4edda; color: #1e7e34; }
   .loop i { color: #aaa; font-style: normal; align-self: center; }
-  .work { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
-  .col-mirror { grid-column: 1; grid-row: 1; position: sticky; top: 8px; }
-  .col-panel { grid-column: 2; grid-row: 1; min-width: 0; }
+  .work { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); grid-template-areas: "mirror panel" "mirror back"; gap: 20px; align-items: start; row-gap: 0; }
+  #backWrap { grid-area: back; }
+  .work.has-key { grid-template-columns: minmax(0, 300px) minmax(340px, 1fr) minmax(260px, 290px); grid-template-areas: "mirror panel key" "mirror back key"; }
+  .col-mirror { grid-area: mirror; position: sticky; top: 8px; }
+  .col-panel { grid-area: panel; min-width: 0; }
+  .col-key { grid-area: key; position: sticky; top: 8px; min-width: 0; }
+  .col-key.hidden { display: none; }
   .remain { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 1.05rem; color: #555; }
   .remain b { font-family: 'Courier New', monospace; font-size: 1.7rem; color: #222; }
   .ask { font-size: 1.3rem; margin: 4px 0 10px; }
@@ -100,18 +104,16 @@
   .sheet .t-target { background: #fff3cd; box-shadow: 0 0 0 2px #ffc107; border-radius: 4px; padding: 0 3px; }
   @keyframes tpulse { 0%,100% { box-shadow: 0 0 0 0 rgba(0,102,204,.0); } 50% { box-shadow: 0 0 0 4px rgba(0,102,204,.25); } }
   @keyframes appear { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: none; } }
+  .kf.fresh { animation-name: appearKey; }
+  @keyframes appearKey { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .fresh, .slot, .sbox.target, .shake { animation: none; } }
   .brk { position: relative; height: 64px; }
   .brk .divisor { position: absolute; left: 0; width: calc(var(--off) - 4px); top: 24px; text-align: right; }
   .brk .curve { position: absolute; left: var(--off); top: 14px; width: var(--curve); height: 48px; border-right: 3px solid #111; border-radius: 0 70% 70% 0 / 0 50% 50% 0; box-sizing: border-box; }
   .brk .bar { position: absolute; left: var(--off); right: 8px; top: 14px; height: 3px; background: #111; border-radius: 2px; }
   .brk .nc { top: 22px; bottom: auto; height: 32px; }
-  .srow.head { height: auto; min-height: 64px; align-items: stretch; }
-  .srow.head .sl { border-top: none; display: grid; grid-template-columns: 1fr; grid-template-rows: auto auto; }
-  .srow.head .brk { grid-area: 1 / 1; width: 100%; height: 64px; }
-  .srow.head .brk .bar { right: auto; width: calc(var(--curve) + var(--gap) + var(--w) + 8px); }
-  .khead { grid-area: 1 / 1; justify-self: end; align-self: start; z-index: 1; }
-  .khead.below { grid-area: 2 / 1; justify-self: end; }
+  .srow.head { height: 64px; }
+  .srow.head .sl { border-top: none; }
   .sr.head { align-items: flex-start; justify-content: center; padding-top: 18px; }
   .ans { width: 90%; min-height: 34px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 1.05rem; border-radius: 6px; }
   .ans.slot { font-family: system-ui, sans-serif; font-weight: normal; font-size: 0.78rem; }
@@ -119,30 +121,29 @@
   .foot { font-family: system-ui, sans-serif; font-weight: normal; font-size: 0.7rem; text-align: center; color: #777; margin-top: 6px; }
 
 
-  /* ===== The multiplication key ===== */
-  .keycard { background: white; border: 2px solid #ddd; border-radius: 10px; padding: 10px 14px; margin-top: 12px; }
-  .keycard .kt { font-weight: bold; margin-bottom: 6px; }
-  .kchips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .kchip { font-family: 'Courier New', monospace; font-weight: bold; font-size: 1rem; background: #eef6f4; color: #0b6b57; border: 2px solid #cfe5e0; border-radius: 8px; padding: 3px 10px; white-space: nowrap; }
-  .kchip.hl { background: #fff3cd; border-color: #ffc107; color: #5c4300; }
-  .kcap { margin-top: 8px; font-size: 1rem; color: #444; line-height: 1.4; }
-  .keycard + .write-instruction, .step-box .keycard { margin-top: 10px; }
-  .khead { width: max-content; max-width: calc(100% - 8px); margin: 2px 2px 6px 8px; color: #0b6b57; }
-  .khead-lab { font-family: system-ui, sans-serif; font-weight: bold; font-size: 0.58rem; text-transform: uppercase; letter-spacing: .06em; color: #6a8f86; line-height: 1; margin-bottom: 2px; }
-  .khead-list { display: grid; grid-template-columns: auto; grid-auto-flow: row; column-gap: 10px; row-gap: 0; }
-  .khead[data-cols="2"] .khead-list { grid-template-columns: auto auto; grid-auto-flow: column; grid-template-rows: repeat(var(--krows), auto); }
-  .kc { display: flex; align-items: center; font-size: 0.68rem; line-height: 1.25; color: #0b6b57; white-space: nowrap; border-radius: 3px; padding: 0 3px; }
-  .kc.hl { background: #fff3cd; box-shadow: 0 0 0 2px #ffc107; color: #5c4300; }
-  .kc .slot { font-size: 0.68rem; padding: 0 3px; }
-  @media (max-width: 480px) {
-    .kc, .kc .slot { font-size: 0.62rem; }
-    .khead-list { column-gap: 6px; }
-  }
+  /* ===== Key panel (third column, right of the question) ===== */
+  .keypanel { background: white; border: 2px solid #ddd; border-radius: 10px; padding: 14px 18px 16px; }
+  .key-title { font-size: 2rem; font-weight: bold; text-align: center; border-bottom: 3px solid #222; padding-bottom: 4px; margin-bottom: 10px; line-height: 1.1; }
+  .key-list { display: flex; flex-direction: column; gap: 4px; }
+  .kf { font-family: 'Courier New', monospace; font-weight: bold; font-size: 1.55rem; line-height: 1.45; text-align: center; border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+  .kf.hl { background: #fff3cd; box-shadow: 0 0 0 2px #ffc107; }
+  .kf.pending { color: #0066cc; }
+  .kf .slot { font-size: 1.2rem; min-width: 1.6ch; }
+  .key-cap { margin-top: 10px; font-size: 0.98rem; color: #444; text-align: center; line-height: 1.4; }
+  .key-cap b { white-space: nowrap; }
 
+  /* Medium: paper | question, with the Key panel under the question so the question card isn't squeezed */
+  @media (max-width: 960px) {
+    .work.has-key { grid-template-columns: minmax(0, 330px) minmax(0, 1fr); grid-template-areas: "mirror panel" "mirror key" "mirror back"; }
+    .col-key { position: static; }
+  }
   @media (max-width: 760px) {
-    .work { display: block; }
+    .work, .work.has-key { display: block; }
     .col-mirror { position: static; margin-top: 16px; }
+    .col-key { position: static; margin-top: 12px; }
     .topbar .spacer { display: none; }
+    .key-title { font-size: 1.6rem; }
+    .kf { font-size: 1.35rem; }
   }
   @media (max-width: 480px) {
     body { padding: 10px; }
@@ -187,8 +188,9 @@
   <div class="work">
     <div class="col-panel">
       <div id="panel" aria-live="polite"></div>
-      <div class="controls"><button id="backBtn" class="secondary" onclick="goBack()">← Back</button></div>
     </div>
+    <aside id="keyPanel" class="col-key hidden" aria-label="Key"></aside>
+    <div class="controls" id="backWrap"><button id="backBtn" class="secondary" onclick="goBack()">← Back</button></div>
     <div class="col-mirror">
       <div class="tabs" id="tabs"></div>
       <div id="sheet"></div>
@@ -458,7 +460,7 @@ function reduce(state, act) {
       const k = s.keyKs[s.keyI], c = productCheck(s.d, k, v.value);
       if (!c.ok) return { ok: false, kind: c.kind, count: true, msg: c.msg };
       s.keyVals[k] = v.value; s.keyI++;
-      s.note = "✏️ In the <b>top right corner</b> of your paper (above the lines, to the right of the dividend), write <b>" + s.d + " × " + fmt(k) + " = " + fmt(v.value) + "</b>.";
+      s.note = "✏️ Write <b>" + s.d + " × " + fmt(k) + " = " + fmt(v.value) + "</b> in your Key (top right of your paper, not on the lines).";
       if (s.keyI >= s.keyKs.length) { s.phase = "keydone"; return { ok: true, state: s, kind: "keyall" }; }
       return { ok: true, state: s, kind: "key" };
     }
@@ -711,13 +713,13 @@ function panelHTML() {
       const k = s.keyKs[s.keyI];
       h += '<div class="step-box"><div class="ask">Build your key: <b>' + d + " × " + fmt(k) + "</b> = ?</div>" + inputRow("Answer:") +
         '<div class="sub">' + (s.keyI === 0 ? "A key is a short list of easy multiples of " + d + ", built from facts you know: × 10, halves, and doubles. " +
-          "✏️ Write it in the <b>top right corner</b> of your paper, above the lines and to the right of the dividend. Leave the lines free for your work. " : "") + "Key fact " + (s.keyI + 1) + " of " + s.keyKs.length + ".</div>" +
+          "✏️ Write each fact in your Key, off to the side of your work (top right of your paper, not on the lines). " : "") + "Key fact " + (s.keyI + 1) + " of " + s.keyKs.length + ".</div>" +
         triesHTML() + hintHTML() + fbHTML() + "</div>";
       break;
     }
     case "keydone": {
       const best = closestUnder(s.keyKs, d, s.D);
-      h += '<div class="step-box"><div class="ask"><b>🔑 Your key is ready!</b></div>' + keyCardHTML(s.D) +
+      h += '<div class="step-box"><div class="ask"><b>🔑 Your key is ready!</b></div>' +
         (best ? '<div class="write-instruction"><span class="lbl">✏️ On your paper now</span>Circle <b>' + d + " × " + fmt(best) + " = " + fmt(d * best) + "</b> in your key. It's the closest one under " + fmt(s.D) + ", so you can take away at least " + fmt(best) + " groups of " + d + " on your first step.</div>" : "") +
         '<div class="btn-row"><button class="pick go" onclick="act(\'keyOk\')">✅ Start taking away groups</button></div></div>';
       break;
@@ -765,24 +767,15 @@ function panelHTML() {
       break;
     }
   }
-  if (s.keyOn && ["q", "qcoach", "p", "d", "stop", "flip"].includes(s.phase)) h += keyCardHTML(s.R);
   return h;
 }
-const TS = "\u2009";
-function keyCardHTML(R) {
-  const s = S, d = s.d, ks = s.keyKs.slice().sort((a, b) => a - b), best = closestUnder(s.keyKs, d, R);
-  let h = '<div class="keycard"><div class="kt">🔑 Your key</div><div class="kchips">';
-  ks.forEach(k => { h += '<span class="kchip' + (k === best ? " hl" : "") + '">' + d + " × " + fmt(k) + " = " + fmt(d * k) + "</span>"; });
-  h += '</div><div class="kcap">' + (best ? "Closest under <b>" + fmt(R) + "</b>: <b>" + d + " × " + fmt(best) + " = " + fmt(d * best) + "</b>" : "Nothing in your key fits under " + fmt(R) + ". Count by " + d + "s to see how many fit.") + "</div></div>";
-  return h;
-}
-
 function render(shake) {
   $("ptitle").innerHTML = fmt(S.D) + " ÷ " + S.d + '<span class="tag">' + tagText() + "</span>";
   const pi = pillIndex();
   $("loop").innerHTML = pills().map((t, i) => '<span class="' + (S.phase === "done" ? "past" : i === pi ? "on" : "") + '">' + t + "</span>").join("<i>›</i>");
   $("panel").innerHTML = panelHTML();
   $("backBtn").disabled = !hist.length;
+  renderKeyPanel();
   renderSheet();
   const a = $("ans");
   if (a) { a.focus({ preventScroll: true }); if (shake) { a.classList.add("shake"); a.select(); } }
@@ -801,42 +794,43 @@ function pagesUsed() {
   if (ACTIVE.includes(S.phase)) hi = Math.max(hi, loc(n).page);
   return hi + 1;
 }
+
+function renderKeyPanel() {
+  const box = document.getElementById("keyPanel");
+  const work = document.querySelector(".work");
+  const on = S && S.keyOn && ["key", "keydone", "q", "qcoach", "p", "d", "stop", "flip", "sum", "done"].includes(S.phase);
+  work.classList.toggle("has-key", !!on);
+  if (!on) { box.innerHTML = ""; box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  const s = S, d = s.d;
+  const built = s.keyKs.filter(k => s.keyVals[k] !== undefined);
+  let hi = null;
+  if (s.phase !== "setup") hi = closestUnder(built, d, ["key", "keydone"].includes(s.phase) ? s.D : s.R);
+  let rows = "";
+  s.keyKs.forEach((k, i) => {
+    const eq = d + " × " + fmt(k) + " = ";
+    if (s.keyVals[k] !== undefined) {
+      const just = s.phase === "key" && i === s.keyI - 1;
+      rows += '<div class="kf' + (k === hi ? " hl" : "") + (just ? " fresh" : "") + '">' + eq + fmt(s.keyVals[k]) + "</div>";
+    } else if (s.phase === "key" && i === s.keyI) {
+      rows += '<div class="kf pending">' + eq + '<span class="slot">?</span></div>';
+    }
+  });
+  let cap = "";
+  if (hi !== null) {
+    const R = s.phase === "keydone" ? s.D : s.R;
+    cap = '<div class="key-cap">Closest under <b>' + fmt(R) + "</b>: <b>" + d + " × " + fmt(hi) + " = " + fmt(d * hi) + "</b></div>";
+  } else if (built.length && !["key", "setup"].includes(s.phase)) {
+    cap = '<div class="key-cap">Nothing in your key fits under ' + fmt(s.R) + ".</div>";
+  }
+  box.innerHTML = '<div class="keypanel"><div class="key-title">Key</div><div class="key-list">' + rows + "</div>" + cap + "</div>";
+}
+
 function renderSheet() {
   const used = pagesUsed(), pg = Math.min(viewPage == null ? focusPage() : viewPage, used - 1);
   const names = ["Front", "Back", "Extra page"];
   $("tabs").innerHTML = '<span class="lab">📄 Your paper</span>' + (used > 1 ? Array.from({ length: used }, (_, i) => '<button class="' + (i === pg ? "on" : "") + '" onclick="setView(' + i + ')">' + names[Math.min(i, 2)] + "</button>").join("") : "");
   $("sheet").innerHTML = sheetHTML(pg);
-  fitKey();
-}
-function fitKey() {
-  const key = document.querySelector(".khead"), box = document.querySelector(".brk .nc");
-  if (!key || !box) return;
-  key.classList.remove("below");
-  const kr = key.getBoundingClientRect(), br = box.getBoundingClientRect();
-  if (kr.left < br.right + 6 && kr.top < br.bottom && kr.bottom > br.top) key.classList.add("below");
-}
-
-
-function sheetKeyHTML(s, kHL) {
-  if (s.keyOn !== true || !s.keyKs.length) return "";
-  const shown = s.keyKs.filter((k, i) => s.keyVals[k] !== undefined || (s.phase === "key" && i === s.keyI));
-  if (!shown.length) return "";
-  const cols = s.keyKs.length >= 5 ? 2 : 1;
-  const rows = Math.ceil(s.keyKs.length / cols);
-  let h = '<div class="khead" data-cols="' + cols + '" style="--krows:' + rows + '"><div class="khead-lab">key</div><div class="khead-list">';
-  shown.forEach((k, i) => {
-    const eq = s.d + TS + "×" + TS + fmt(k) + TS + "=" + TS;
-    let cls = "kc", body;
-    if (s.keyVals[k] !== undefined) {
-      if (k === kHL) cls += " hl";
-      body = '<span class="' + (s.phase === "key" && s.keyKs.indexOf(k) === s.keyI - 1 ? "fresh" : "") + '">' + eq + fmt(s.keyVals[k]) + "</span>";
-    } else {
-      cls += " pending";
-      body = '<span class="slot">' + eq + "?</span>";
-    }
-    h += '<div class="' + cls + '">' + body + "</div>";
-  });
-  return h + "</div></div>";
 }
 function sheetHTML(pg) {
   const s = S, n = s.steps.length, cap = pageCap(pg), start = pageStart(pg);
@@ -845,7 +839,6 @@ function sheetHTML(pg) {
   else if (s.phase === "d") fresh = { k: "chunk", i: n };
   else if (n > 0 && s.note && ["stop", "q", "qcoach", "flip"].includes(s.phase)) fresh = { k: "diff", i: n - 1 };
   const fr = (k, i) => fresh && fresh.k === k && fresh.i === i;
-  const kHL = s.phase === "keydone" ? closestUnder(s.keyKs, s.d, s.D) : ["q", "qcoach", "p", "d", "stop", "flip"].includes(s.phase) ? closestUnder(s.keyKs, s.d, s.R) : null;
   const cell = (txt, isFresh) => '<div class="nc"><span class="' + (isFresh ? "fresh" : "") + '">' + txt + "</span></div>";
   let h = '<div class="sheet" style="--w:' + (fmt(s.D).length + 2) + 'ch">';
   h += '<div class="sheet-title">' + (pg === 0 ? "Partial Quotients" : "Partial Quotients (continued)") + "</div>";
@@ -853,7 +846,7 @@ function sheetHTML(pg) {
     const setup = s.phase === "setup";
     const ans = s.phase === "done" ? '<div class="ans shown fresh">' + answerText(s) + "</div>" : s.phase === "sum" ? '<div class="ans slot">answer goes here</div>' : "";
     h += '<div class="srow head"><div class="sl"><div class="brk"><div class="divisor"><span class="' + (setup ? "t-target" : "") + '">' + s.d + '</span></div><div class="curve"></div><div class="bar"></div>' +
-      '<div class="nc"><span class="' + (setup ? "t-target" : "") + '">' + fmt(s.D) + "</span></div></div>" + sheetKeyHTML(s, kHL) + '</div><div class="sr head">' + ans + "</div></div>";
+      '<div class="nc"><span class="' + (setup ? "t-target" : "") + '">' + fmt(s.D) + "</span></div></div>" + '</div><div class="sr head">' + ans + "</div></div>";
   }
   for (let i = 0; i < cap; i++) {
     const g = start + i, st = s.steps[g], cur = g === n;
