@@ -106,8 +106,12 @@
   .brk .curve { position: absolute; left: var(--off); top: 14px; width: var(--curve); height: 48px; border-right: 3px solid #111; border-radius: 0 70% 70% 0 / 0 50% 50% 0; box-sizing: border-box; }
   .brk .bar { position: absolute; left: var(--off); right: 8px; top: 14px; height: 3px; background: #111; border-radius: 2px; }
   .brk .nc { top: 22px; bottom: auto; height: 32px; }
-  .srow.head { height: 64px; }
-  .srow.head .sl { border-top: none; }
+  .srow.head { height: auto; min-height: 64px; align-items: stretch; }
+  .srow.head .sl { border-top: none; display: grid; grid-template-columns: 1fr; grid-template-rows: auto auto; }
+  .srow.head .brk { grid-area: 1 / 1; width: 100%; height: 64px; }
+  .srow.head .brk .bar { right: auto; width: calc(var(--curve) + var(--gap) + var(--w) + 8px); }
+  .khead { grid-area: 1 / 1; justify-self: end; align-self: start; z-index: 1; }
+  .khead.below { grid-area: 2 / 1; justify-self: end; }
   .sr.head { align-items: flex-start; justify-content: center; padding-top: 18px; }
   .ans { width: 90%; min-height: 34px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 1.05rem; border-radius: 6px; }
   .ans.slot { font-family: system-ui, sans-serif; font-weight: normal; font-size: 0.78rem; }
@@ -123,9 +127,17 @@
   .kchip.hl { background: #fff3cd; border-color: #ffc107; color: #5c4300; }
   .kcap { margin-top: 8px; font-size: 1rem; color: #444; line-height: 1.4; }
   .keycard + .write-instruction, .step-box .keycard { margin-top: 10px; }
-  .kc { position: absolute; right: 4px; top: 2px; bottom: 2px; display: flex; align-items: center; font-size: 0.72rem; color: #0b6b57; white-space: nowrap; border-radius: 4px; padding: 0 3px; }
+  .khead { width: max-content; max-width: calc(100% - 8px); margin: 2px 2px 6px 8px; color: #0b6b57; }
+  .khead-lab { font-family: system-ui, sans-serif; font-weight: bold; font-size: 0.58rem; text-transform: uppercase; letter-spacing: .06em; color: #6a8f86; line-height: 1; margin-bottom: 2px; }
+  .khead-list { display: grid; grid-template-columns: auto; grid-auto-flow: row; column-gap: 10px; row-gap: 0; }
+  .khead[data-cols="2"] .khead-list { grid-template-columns: auto auto; grid-auto-flow: column; grid-template-rows: repeat(var(--krows), auto); }
+  .kc { display: flex; align-items: center; font-size: 0.68rem; line-height: 1.25; color: #0b6b57; white-space: nowrap; border-radius: 3px; padding: 0 3px; }
   .kc.hl { background: #fff3cd; box-shadow: 0 0 0 2px #ffc107; color: #5c4300; }
-  .kc .slot { font-size: 0.72rem; }
+  .kc .slot { font-size: 0.68rem; padding: 0 3px; }
+  @media (max-width: 480px) {
+    .kc, .kc .slot { font-size: 0.62rem; }
+    .khead-list { column-gap: 6px; }
+  }
 
   @media (max-width: 760px) {
     .work { display: block; }
@@ -446,7 +458,7 @@ function reduce(state, act) {
       const k = s.keyKs[s.keyI], c = productCheck(s.d, k, v.value);
       if (!c.ok) return { ok: false, kind: c.kind, count: true, msg: c.msg };
       s.keyVals[k] = v.value; s.keyI++;
-      s.note = "✏️ On <b>line " + s.keyI + "</b>, on the right side of the line (keep the left side for your work), write <b>" + s.d + " × " + fmt(k) + " = " + fmt(v.value) + "</b>.";
+      s.note = "✏️ In the <b>top right corner</b> of your paper (above the lines, to the right of the dividend), write <b>" + s.d + " × " + fmt(k) + " = " + fmt(v.value) + "</b>.";
       if (s.keyI >= s.keyKs.length) { s.phase = "keydone"; return { ok: true, state: s, kind: "keyall" }; }
       return { ok: true, state: s, kind: "key" };
     }
@@ -699,7 +711,7 @@ function panelHTML() {
       const k = s.keyKs[s.keyI];
       h += '<div class="step-box"><div class="ask">Build your key: <b>' + d + " × " + fmt(k) + "</b> = ?</div>" + inputRow("Answer:") +
         '<div class="sub">' + (s.keyI === 0 ? "A key is a short list of easy multiples of " + d + ", built from facts you know: × 10, halves, and doubles. " +
-          "✏️ Write it on the <b>right side of your lines</b> (keep the left side for your work), one fact per line, starting on line 1. " : "") + "Key fact " + (s.keyI + 1) + " of " + s.keyKs.length + ".</div>" +
+          "✏️ Write it in the <b>top right corner</b> of your paper, above the lines and to the right of the dividend. Leave the lines free for your work. " : "") + "Key fact " + (s.keyI + 1) + " of " + s.keyKs.length + ".</div>" +
         triesHTML() + hintHTML() + fbHTML() + "</div>";
       break;
     }
@@ -794,6 +806,37 @@ function renderSheet() {
   const names = ["Front", "Back", "Extra page"];
   $("tabs").innerHTML = '<span class="lab">📄 Your paper</span>' + (used > 1 ? Array.from({ length: used }, (_, i) => '<button class="' + (i === pg ? "on" : "") + '" onclick="setView(' + i + ')">' + names[Math.min(i, 2)] + "</button>").join("") : "");
   $("sheet").innerHTML = sheetHTML(pg);
+  fitKey();
+}
+function fitKey() {
+  const key = document.querySelector(".khead"), box = document.querySelector(".brk .nc");
+  if (!key || !box) return;
+  key.classList.remove("below");
+  const kr = key.getBoundingClientRect(), br = box.getBoundingClientRect();
+  if (kr.left < br.right + 6 && kr.top < br.bottom && kr.bottom > br.top) key.classList.add("below");
+}
+
+
+function sheetKeyHTML(s, kHL) {
+  if (s.keyOn !== true || !s.keyKs.length) return "";
+  const shown = s.keyKs.filter((k, i) => s.keyVals[k] !== undefined || (s.phase === "key" && i === s.keyI));
+  if (!shown.length) return "";
+  const cols = s.keyKs.length >= 5 ? 2 : 1;
+  const rows = Math.ceil(s.keyKs.length / cols);
+  let h = '<div class="khead" data-cols="' + cols + '" style="--krows:' + rows + '"><div class="khead-lab">key</div><div class="khead-list">';
+  shown.forEach((k, i) => {
+    const eq = s.d + TS + "×" + TS + fmt(k) + TS + "=" + TS;
+    let cls = "kc", body;
+    if (s.keyVals[k] !== undefined) {
+      if (k === kHL) cls += " hl";
+      body = '<span class="' + (s.phase === "key" && s.keyKs.indexOf(k) === s.keyI - 1 ? "fresh" : "") + '">' + eq + fmt(s.keyVals[k]) + "</span>";
+    } else {
+      cls += " pending";
+      body = '<span class="slot">' + eq + "?</span>";
+    }
+    h += '<div class="' + cls + '">' + body + "</div>";
+  });
+  return h + "</div></div>";
 }
 function sheetHTML(pg) {
   const s = S, n = s.steps.length, cap = pageCap(pg), start = pageStart(pg);
@@ -803,14 +846,6 @@ function sheetHTML(pg) {
   else if (n > 0 && s.note && ["stop", "q", "qcoach", "flip"].includes(s.phase)) fresh = { k: "diff", i: n - 1 };
   const fr = (k, i) => fresh && fresh.k === k && fresh.i === i;
   const kHL = s.phase === "keydone" ? closestUnder(s.keyKs, s.d, s.D) : ["q", "qcoach", "p", "d", "stop", "flip"].includes(s.phase) ? closestUnder(s.keyKs, s.d, s.R) : null;
-  const keyCell = ri => {
-    if (pg !== 0 || !s.keyOn || ri >= s.keyKs.length) return "";
-    const k = s.keyKs[ri], eq = s.d + TS + "×" + TS + fmt(k) + TS + "=" + TS;
-    if (s.keyVals[k] !== undefined) return '<div class="kc' + (k === kHL ? " hl" : "") + '"><span class="' + (s.phase === "key" && ri === s.keyI - 1 ? "fresh" : "") + '">' + eq + fmt(s.keyVals[k]) + "</span></div>";
-    if (s.phase === "key" && ri === s.keyI) return '<div class="kc"><span class="slot">' + eq + "?</span></div>";
-    return "";
-  };
-  const keyT = ri => s.phase === "key" && pg === 0 && ri === s.keyI ? "target" : "";
   const cell = (txt, isFresh) => '<div class="nc"><span class="' + (isFresh ? "fresh" : "") + '">' + txt + "</span></div>";
   let h = '<div class="sheet" style="--w:' + (fmt(s.D).length + 2) + 'ch">';
   h += '<div class="sheet-title">' + (pg === 0 ? "Partial Quotients" : "Partial Quotients (continued)") + "</div>";
@@ -818,7 +853,7 @@ function sheetHTML(pg) {
     const setup = s.phase === "setup";
     const ans = s.phase === "done" ? '<div class="ans shown fresh">' + answerText(s) + "</div>" : s.phase === "sum" ? '<div class="ans slot">answer goes here</div>' : "";
     h += '<div class="srow head"><div class="sl"><div class="brk"><div class="divisor"><span class="' + (setup ? "t-target" : "") + '">' + s.d + '</span></div><div class="curve"></div><div class="bar"></div>' +
-      '<div class="nc"><span class="' + (setup ? "t-target" : "") + '">' + fmt(s.D) + "</span></div></div></div><div class=\"sr head\">" + ans + "</div></div>";
+      '<div class="nc"><span class="' + (setup ? "t-target" : "") + '">' + fmt(s.D) + "</span></div></div>" + sheetKeyHTML(s, kHL) + '</div><div class="sr head">' + ans + "</div></div>";
   }
   for (let i = 0; i < cap; i++) {
     const g = start + i, st = s.steps[g], cur = g === n;
@@ -831,12 +866,12 @@ function sheetHTML(pg) {
       else if (s.phase === "d") { chunk = cell("− " + fmt(s.cur.p), true); box = fmt(s.cur.q); }
     }
     const boxFresh = st ? fr("box", g) : (cur && s.phase === "p");
-    h += '<div class="srow ' + rowT + ' ' + keyT(2 * i) + '"><div class="sl" data-n="' + (2 * i + 1) + '">' + chunk + keyCell(2 * i) + '</div><div class="sr"><div class="sbox ' + boxCls + (box && box !== "?" ? " has" : "") + '" data-n="' + (i + 1) + '">' + (box ? '<span class="' + (boxFresh ? "fresh" : "") + '">' + box + "</span>" : "") + "</div></div></div>";
+    h += '<div class="srow ' + rowT + '"><div class="sl" data-n="' + (2 * i + 1) + '">' + chunk + '</div><div class="sr"><div class="sbox ' + boxCls + (box && box !== "?" ? " has" : "") + '" data-n="' + (i + 1) + '">' + (box ? '<span class="' + (boxFresh ? "fresh" : "") + '">' + box + "</span>" : "") + "</div></div></div>";
     // difference row
     let diff = "", rowD = "";
     if (st) diff = cell(fmt(st.r), fr("diff", g));
     else if (cur && s.phase === "d") { diff = '<div class="nc"><span class="slot">?</span></div>'; rowD = "target"; }
-    h += '<div class="srow ' + rowD + (i === cap - 1 ? " last" : "") + ' ' + keyT(2 * i + 1) + '"><div class="sl" data-n="' + (2 * i + 2) + '">' + diff + keyCell(2 * i + 1) + '</div><div class="sr"></div></div>';
+    h += '<div class="srow ' + rowD + (i === cap - 1 ? " last" : "") + '"><div class="sl" data-n="' + (2 * i + 2) + '">' + diff + '</div><div class="sr"></div></div>';
   }
   if (pg === 0) h += '<div class="foot">Need more steps? Keep going on the back.</div>';
   return h + "</div>";
