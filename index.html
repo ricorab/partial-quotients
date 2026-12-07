@@ -81,14 +81,14 @@
   .tabs .lab { font-size: 0.85rem; color: #666; margin-right: auto; }
   .tabs button { padding: 4px 12px; min-height: 32px; font-size: 0.85rem; background: white; color: #0066cc; border: 2px solid #0066cc; }
   .tabs button.on { background: #0066cc; color: white; }
-  .sheet { --off: 22%; background: white; border: 2px solid #ddd; border-radius: 6px; padding: 8px 8px 10px; font-family: 'Courier New', monospace; font-weight: bold; font-size: 1.15rem; }
+  .sheet { --off: 22%; --curve: 14px; --gap: 1ch; --col: calc(var(--off) + var(--curve) + var(--gap)); background: white; border: 2px solid #ddd; border-radius: 6px; padding: 8px 8px 10px; font-family: 'Courier New', monospace; font-weight: bold; font-size: 1.15rem; }
   .sheet-title { font-family: system-ui, sans-serif; text-align: center; font-size: 0.95rem; color: #222; margin: 2px 0 6px; }
   .srow { display: flex; height: 30px; box-sizing: border-box; }
   .sl { flex: 1; min-width: 0; position: relative; border-top: 1px solid #aaa; }
   .srow.last .sl { border-bottom: 1px solid #aaa; }
   .sl::before { content: attr(data-n); position: absolute; left: 3px; top: 8px; font-family: system-ui, sans-serif; font-weight: normal; font-size: 0.65rem; color: #b5bcc3; }
   .sr { width: 24%; min-width: 74px; box-sizing: border-box; border-left: 2px solid #111; display: flex; align-items: center; justify-content: center; }
-  .nc { position: absolute; left: var(--off); top: 0; bottom: 0; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; }
+  .nc { position: absolute; left: var(--col); top: 0; bottom: 0; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; }
   .sheet .nc { width: var(--w); }
   .sbox { width: 82%; height: 26px; box-sizing: border-box; border: 2px solid #111; display: flex; align-items: center; justify-content: center; position: relative; }
   .sbox::before { content: attr(data-n); position: absolute; left: 2px; top: 0; font-family: system-ui, sans-serif; font-weight: normal; font-size: 0.6rem; color: #c3c8cd; line-height: 1; }
@@ -103,8 +103,8 @@
   @media (prefers-reduced-motion: reduce) { .fresh, .slot, .sbox.target, .shake { animation: none; } }
   .brk { position: relative; height: 64px; }
   .brk .divisor { position: absolute; left: 0; width: calc(var(--off) - 4px); top: 24px; text-align: right; }
-  .brk .curve { position: absolute; left: calc(var(--off) + 2px); top: 14px; width: 14px; height: 48px; border-right: 3px solid #111; border-radius: 0 70% 70% 0 / 0 50% 50% 0; box-sizing: border-box; }
-  .brk .bar { position: absolute; left: calc(var(--off) + 2px); right: 8px; top: 14px; height: 3px; background: #111; border-radius: 2px; }
+  .brk .curve { position: absolute; left: var(--off); top: 14px; width: var(--curve); height: 48px; border-right: 3px solid #111; border-radius: 0 70% 70% 0 / 0 50% 50% 0; box-sizing: border-box; }
+  .brk .bar { position: absolute; left: var(--off); right: 8px; top: 14px; height: 3px; background: #111; border-radius: 2px; }
   .brk .nc { top: 22px; bottom: auto; height: 32px; }
   .srow.head { height: 64px; }
   .srow.head .sl { border-top: none; }
@@ -796,7 +796,7 @@ function renderSheet() {
   $("sheet").innerHTML = sheetHTML(pg);
 }
 function sheetHTML(pg) {
-  const s = S, n = s.steps.length, cap = pageCap(pg), start = pageStart(pg), nd = String(s.D).length;
+  const s = S, n = s.steps.length, cap = pageCap(pg), start = pageStart(pg);
   let fresh = null;
   if (s.phase === "p") fresh = { k: "box", i: n };
   else if (s.phase === "d") fresh = { k: "chunk", i: n };
@@ -812,7 +812,7 @@ function sheetHTML(pg) {
   };
   const keyT = ri => s.phase === "key" && pg === 0 && ri === s.keyI ? "target" : "";
   const cell = (txt, isFresh) => '<div class="nc"><span class="' + (isFresh ? "fresh" : "") + '">' + txt + "</span></div>";
-  let h = '<div class="sheet" style="--w:' + (nd + 2) + 'ch">';
+  let h = '<div class="sheet" style="--w:' + (fmt(s.D).length + 2) + 'ch">';
   h += '<div class="sheet-title">' + (pg === 0 ? "Partial Quotients" : "Partial Quotients (continued)") + "</div>";
   if (pg === 0) {
     const setup = s.phase === "setup";
